@@ -118,7 +118,7 @@ function localWord(entryId){
 async function applyBox(thumbEl, mode, recs){
   if(!thumbEl) return;
   const d = thumbEl.dataset;
-  const asText = t => { thumbEl.textContent = t || (d.letter || "•"); };
+  const asText = t => { if(t) thumbEl.innerHTML = AFDCore.picHTML(t); else thumbEl.textContent = d.letter || "•"; };
   const asWave = async () => paintBox(thumbEl, recs && recs[0] ? await envelopeFor(recs[0]) : null);
   const asIcon = () => { thumbEl.innerHTML = AFDCore.identicon(d.entry || d.script || d.letter); };
   // Sound tier (10-15): the box keeps the word's PICTURE, as in the other tiers.
@@ -598,11 +598,11 @@ function emojiPicker(host, entryId, meta, m){
     `<div class="ep-sug" hidden></div><div class="ep-tabs" role="tablist"></div><div class="ep-grid"></div>`;
   const inp = host.querySelector("input"), cur = host.querySelector(".ep-cur");
   const sug = host.querySelector(".ep-sug"), tabs = host.querySelector(".ep-tabs"), grid = host.querySelector(".ep-grid");
-  const show = ()=>{ cur.textContent = inp.value || "—"; host.querySelectorAll(".ep-e").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.e === inp.value))); };
+  const show = ()=>{ if(inp.value) cur.innerHTML = AFDCore.picHTML(inp.value); else cur.textContent = "—"; host.querySelectorAll(".ep-e").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.e === inp.value))); };
   const set = (e)=>{ inp.value = e; show(); };
   inp.addEventListener("input", show);
   host.querySelector(".ep-none").onclick = ()=> set("");
-  const btn = (e, title)=>`<button type="button" class="ep-e" data-e="${escapeHtml(e)}" title="${escapeHtml(title||"")}" aria-label="${escapeHtml(title||e)}">${escapeHtml(e)}</button>`;
+  const btn = (e, title)=>`<button type="button" class="ep-e" data-e="${escapeHtml(e)}" title="${escapeHtml(title||"")}" aria-label="${escapeHtml(title||e)}">${AFDCore.picHTML(e)}</button>`;
   host.addEventListener("click", (ev)=>{ const b = ev.target.closest(".ep-e"); if(b) set(b.dataset.e); });
   const fieldName = (data, f)=> ar ? ((data.fields[f]||{}).ar || f) : f;
   let built = false;
@@ -1581,7 +1581,7 @@ async function entryCard(res, lead){
   // The sound-shape (waveform, in sound tier) is painted when the detail loads.
   // A contributor's photo (add.html "show it") outranks the emoji.
   if(faceImage(meta)) thumbEl.innerHTML = thumbImg(faceImage(meta));
-  else if(meta.pic) thumbEl.textContent = meta.pic;   // picture first in every tier
+  else if(meta.pic) thumbEl.innerHTML = AFDCore.picHTML(meta.pic);   // picture first in every tier (drawn, or one-colour emoji: 12-13)
   // No picture → the identicon, in every tier (10-14: the Arabic-only tier used to
   // put the word itself here, which overflowed on long words and repeated the
   // text right beside it — and made the same card look different by tier).
@@ -1600,7 +1600,7 @@ async function entryCard(res, lead){
   // same way the header was first drawn; tags and voice counts stay put.
   const paintFace=(mt)=>{
     if(faceImage(mt)) thumbEl.innerHTML = thumbImg(faceImage(mt));
-    else if(mt.pic) thumbEl.textContent = mt.pic;
+    else if(mt.pic) thumbEl.innerHTML = AFDCore.picHTML(mt.pic);
     else thumbEl.innerHTML = AFDCore.identicon(res.entryId);
     thumbEl.dataset.pic = mt.pic || "";
     thumbEl.dataset.img = faceImage(mt);

@@ -89,9 +89,9 @@ await scenario("sound mode: no ⌨; an open card keeps its picture", async ()=>{
   await page.goto(srv.url + "/index.html#ent_sun");
   await page.waitForSelector(".slot-word", { timeout:10000 }); await page.waitForTimeout(600);
   const s = await page.evaluate(()=>({ btn: getComputedStyle(document.getElementById("typeBtn")).display,
-    thumb: document.querySelector(".card .thumb").textContent, wave: !!document.querySelector(".card .thumb .thumb-wave") }));
+    thumb: document.querySelector(".card .thumb").textContent, drawn: !!document.querySelector(".card .thumb svg.afd-draw"), wave: !!document.querySelector(".card .thumb .thumb-wave") }));
   ok("no ⌨ in sound mode", s.btn === "none", JSON.stringify(s));
-  ok("the open card's box is still ☀️, not a sentence's shape", s.thumb === "☀️" && !s.wave, JSON.stringify(s));
+  ok("the open card's box is still the sun's picture, not a sentence's shape", s.drawn && !s.wave, JSON.stringify(s));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 

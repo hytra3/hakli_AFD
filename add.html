@@ -597,7 +597,7 @@ function paintFace(el){
     if(!photoUrl) photoUrl = URL.createObjectURL(draft.photo);
     el.innerHTML = '<img alt="" src="'+photoUrl+'">';
   }else if(draft.pic){
-    el.textContent = draft.pic;
+    el.innerHTML = C.picHTML(draft.pic);
   }else{
     el.innerHTML = C.identicon(draft.entryId);
   }
@@ -823,7 +823,7 @@ const EMOJI = ("🐪 🐐 🐑 🐄 🐂 🐓 🐈 🐕 🐟 🦈 🐢 🦀 🦅
 (function(){
   const g = $("emojiGrid");
   for(const e of EMOJI){
-    const b = document.createElement("button"); b.type="button"; b.textContent = e;
+    const b = document.createElement("button"); b.type="button"; b.dataset.e = e; b.innerHTML = C.picHTML(e);
     b.onclick = ()=>{ setPic(draft.pic===e ? "" : e); };
     g.appendChild(b);
   }
@@ -920,7 +920,7 @@ function paintShow(){
   $("tileMeaning").classList.toggle("open", openPanel==="meaning");
   $("tileWrite").classList.toggle("open", openPanel==="write");
   $("tileSpell").classList.toggle("open", openPanel==="spell");
-  document.querySelectorAll("#emojiGrid button").forEach(b=> b.classList.toggle("on", b.textContent===draft.pic));
+  document.querySelectorAll("#emojiGrid button").forEach(b=> b.classList.toggle("on", b.dataset.e===draft.pic));
   $("meanReview").classList.toggle("hidden", !draft.meaning);
   if($("glossArIn").value !== draft.glossAr) $("glossArIn").value = draft.glossAr;
   if($("glossEnIn").value !== (draft.glossEn||"")) $("glossEnIn").value = draft.glossEn||"";
@@ -1100,7 +1100,7 @@ async function askDuplicate(d){
     audio: promptUrl("add.dup"),
     choices: rows.map(({ id, m }) => ({
       value: id,
-      face: m.image ? `<img src="${C.escHtml(m.image)}" alt="">` : m.pic ? esc(m.pic) : C.identicon(id),
+      face: m.image ? `<img src="${C.escHtml(m.image)}" alt="">` : m.pic ? C.picHTML(m.pic) : C.identicon(id),
       label: MODE === "sound" ? "" :
         (m.glossAr ? `<span dir="rtl" style="display:block">${esc(m.glossAr)}</span>` : "") +
         (MODE === "bridge" && m.gloss ? `<small class="sub">${esc(m.gloss)}</small>` : ""),

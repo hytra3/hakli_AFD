@@ -309,7 +309,7 @@ async function showNotice(o, n){
     const sn = await getDoc(doc(o.db, "afd_entries", d.entryId));
     const e = sn.exists() ? (sn.data() || {}) : {};
     if(e.image) face = `<img src="${esc(e.image)}" alt="">`;
-    else if(e.pic) face = esc(e.pic);
+    else if(e.pic) face = AFDCore.picHTML(e.pic);
   }catch(_){}
   let url = null;
   if(d.audioPath){ try{ url = await getDownloadURL(ref(o.store, d.audioPath)); }catch(e){ console.warn("[AFD] notice audio", e); } }
