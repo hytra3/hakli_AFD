@@ -44,10 +44,10 @@ async function run(name, { matcher, typeAr, typeEn }, after){
 
 await run("the word sounds like 'water': asked, and 'This word' joins it", { matcher: near(0.08) }, async ({ page })=>{
   const q = await page.evaluate(()=>{ const a=document.querySelector(".afd-ask"); return a && { text:a.innerText,
-    rows:a.querySelectorAll(".ask-choice").length, face:(a.querySelector(".ask-cface")||{}).textContent||"",
+    rows:a.querySelectorAll(".ask-choice").length, face:(a.querySelector(".ask-cface")||{}).textContent||"", drawn:!!a.querySelector(".ask-cface svg.afd-draw"),
     play:!!a.querySelector(".ask-cplay") }; });
   await shot(page, "add-dup");
-  ok("asked 'Is it one of these?' with water's picture, name and a ▶", !!q && q.rows===1 && /Is it one of these/.test(q.text) && /ماء/.test(q.text) && /💧/.test(q.face) && q.play && /it's a new word/.test(q.text), JSON.stringify(q));
+  ok("asked 'Is it one of these?' with water's picture, name and a ▶", !!q && q.rows===1 && /Is it one of these/.test(q.text) && /ماء/.test(q.text) && q.drawn && q.play && /it's a new word/.test(q.text), JSON.stringify(q));
   await page.click(".ask-cpick");
   await page.waitForFunction(()=> !document.getElementById("done").hidden, null, { timeout:10000 }).catch(()=>{});
   const c = await counts(page), msg = await page.innerText("#doneMsg"), see = await page.getAttribute("#doneSee", "href");

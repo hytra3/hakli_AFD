@@ -636,7 +636,7 @@ function flagCard(g){
   const e = g.entry || {}, t = g.target || {};
   const el = document.createElement("div");
   el.className = "card word" + (hiddenNow(g) ? " is-hidden" : "");
-  const face = e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy">` : esc(e.pic || "?");
+  const face = e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy">` : (e.pic ? AFDCore.picHTML(e.pic) : "?");
   const gloss = e.gloss || (e.glossAr ? "" : T("stw.nomeaning"));
   const who = g.kind === "voice"
     ? `${H("stw.flag.recby")} <span title="${esc(t.uid)}">${esc(String(t.uid || "?").slice(0, 6))}</span>` +
@@ -894,7 +894,7 @@ async function cardPreview(id){
   const d = sn.data() || {};
   let n = 0;
   try{ n = (await getDocs(collection(db, "afd_entries", id, "recordings"))).size; }catch(_){}
-  return { d, n, gloss: d.gloss || d.glossAr || id, face: d.image ? `<img src="${esc(d.image)}" alt="">` : esc(d.pic || "?") };
+  return { d, n, gloss: d.gloss || d.glossAr || id, face: d.image ? `<img src="${esc(d.image)}" alt="">` : (d.pic ? AFDCore.picHTML(d.pic) : "?") };
 }
 
 function paintInbox(){
@@ -997,7 +997,7 @@ function row(w){
   const el = document.createElement("div");
   el.className = "card word" + (d.hiddenAt ? " is-hidden" : "");
 
-  const face = d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : esc(d.pic || "?");
+  const face = d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : (d.pic ? AFDCore.picHTML(d.pic) : "?");
   const gloss = d.gloss || (d.glossAr ? "" : T("stw.nomeaning"));
   const badges = [];
   // the words are translated; the date beside them is data

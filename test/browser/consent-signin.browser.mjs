@@ -173,9 +173,9 @@ await scenario("Remove my word and sign out ask in the page too", async ()=>{
   const q = await page.evaluate(()=>{ const a=document.querySelector(".afd-ask"); return a && {
     title:a.querySelector("h2").innerText, red:a.querySelector(".ask-yes").classList.contains("ask-danger"),
     yes:a.querySelector(".ask-yes").innerText, no:a.querySelector(".ask-no").innerText,
-    face:(a.querySelector(".ask-face")||{}).textContent||"" }; });
+    face:(a.querySelector(".ask-face")||{}).textContent||"", drawn:!!a.querySelector(".ask-face svg.afd-draw") }; });
   await shot(page, "ask-remove");
-  ok("Remove my word: asked in the page, in red, with the word's picture", !!q && q.red && /Remove this word/.test(q.title) && /Keep the word/.test(q.no) && /☕/.test(q.face) && !dialogs.length, JSON.stringify({ q, dialogs }));
+  ok("Remove my word: asked in the page, in red, with the word's picture", !!q && q.red && /Remove this word/.test(q.title) && /Keep the word/.test(q.no) && q.drawn && !dialogs.length, JSON.stringify({ q, dialogs }));
   await page.click(".ask-no"); await page.waitForTimeout(300);
   const kept = await page.evaluate(()=> !globalThis.__FS["afd_entries/ent_u_abc"].removedAt);
   await tap(); await page.waitForSelector(".afd-ask", { timeout:5000 }); await page.click(".ask-yes"); await page.waitForTimeout(800);

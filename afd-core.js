@@ -1330,6 +1330,76 @@ window.AFDCore = (function(){
     return html;
   }
 
+  /* ---- word pictures: drawn, or one-colour emoji (12-13) ---------------------
+     A word's picture is an emoji (afd-words.js pic:, a contributor's or a
+     steward's pick). Left to the phone, emoji come out as glossy colour cartoons,
+     and Hakli men found them childish — not Hakli at a "high level". So:
+       1. a word whose emoji has a DRAWING below shows that: one line style made
+          for Dhofar (jebel, khareef, frankincense, the dallah), people by dress
+          and never by face;
+       2. any other emoji is drawn in one colour, from fonts/afd-pictures.woff2
+          (Noto Emoji cut down by scripts/build-pic-font.py), in the colour of
+          the box it sits in.
+     Keyed by the emoji itself, so every card with that emoji — seeded, added,
+     edited — gets the drawing, and nothing stored changes. A drawing for a new
+     emoji is one more line here. Both inherit currentColor. */
+  const MAN = '<path d="M15 17c0-8 18-8 18 0-3-2-15-2-18 0z"/><path d="M17 17c0 8 14 8 14 0"/><path d="M9 43c0-10 6-15 15-15s15 5 15 15"/>';
+  const WOMAN = '<path d="M24 8c-6 0-9 5-9 10 0 5-2 9-5 13-2 4-2 9-2 12h32c0-3 0-8-2-12-3-4-5-8-5-13 0-5-3-10-9-10z"/><path d="M18 22c2 4 10 4 12 0" opacity=".55"/>';
+  const BOY = '<g transform="translate(6 11) scale(.75)"><path d="M17 17c0-6 14-6 14 0z"/><path d="M17 17c0 8 14 8 14 0"/><path d="M9 43c0-10 6-15 15-15s15 5 15 15"/></g>';
+  const CANE = '<path d="M43 27v16M43 27c0-2.5-3-2.5-3 0"/>';
+  const GIRL = '<g transform="translate(6 11) scale(.75)">' + WOMAN + '</g>';
+  const PIC_DRAWINGS = {
+    "☀": '<circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="11" stroke-dasharray="2 3.2"/><path d="M24 5v4M24 39v4M5 24h4M39 24h4M10.6 10.6l2.8 2.8M34.6 34.6l2.8 2.8M37.4 10.6l-2.8 2.8M13.4 34.6l-2.8 2.8"/>',
+    "🌕": '<path d="M29 8a16 16 0 1 0 12 25A13 13 0 0 1 29 8z"/><path d="M36 13l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" opacity=".7"/>',
+    "⛰": '<path d="M4 37l11-17 6 8 8-13 15 22"/><path d="M9 31h9M27 32h12M14 34h8" opacity=".55"/><path d="M8 13c3-3 7-3 10 0 2-2 5-2 7 0" opacity=".7"/><path d="M4 40h40"/>',
+    "🐪": '<path d="M8 38V28c0-5 3-8 7-8 2-6 9-7 11-2 1.5 3 3.5 4 5.5 4l1.5-8c.5-3 3.5-4 6-3l2.5 1.6-2.6 1.4h-2l-1 10.5c-.4 2.6-2.6 4-4.6 4.2V38M13 29v9M27.5 29.5V38M8 28c-2 1-2.6 3-2.4 5"/><path d="M4 41h40" opacity=".5"/>',
+    "🌰": '<path d="M24 42c0-7-1-11-5-15M24 33c2-4 6-6 10-8M19 27c-3-1-6-4-7-7M19 27c0-4 1-7 1-11M34 25c1-4 3-6 5-8"/><circle cx="11" cy="18" r="2.6"/><circle cx="20" cy="13" r="2.6"/><circle cx="39" cy="15" r="2.6"/><circle cx="35" cy="22" r="2.2"/><path d="M15 42h18" opacity=".55"/><path d="M27 35.5c0 1.8-1.2 3-2 3s-2-1.2-2-3c0-1.2 2-4 2-4s2 2.8 2 4z" fill="currentColor" stroke="none"/>',
+    "🫖": '<path d="M16 40h16l-2-8c3-4 3-10-1-13H19c-4 3-4 9-1 13z"/><path d="M20 19l1-5h6l1 5M21 14c0-3 6-3 6 0M24 11V8M22.5 8h3"/><path d="M17 25c-5-1-8-5-9-10l3 1M31 22c6 0 6 10 0 11"/><path d="M13 43h22" opacity=".55"/>',
+    "☕": '<path d="M15 22h18c0 10-4 14-9 14s-9-4-9-14z"/><path d="M16.5 26h15" opacity=".6"/><path d="M19 39h10"/><path d="M21 18c-1-3 2-4 1-7M27 18c-1-3 2-4 1-7" opacity=".7"/>',
+    "💧": '<path d="M24 7s-10 12-10 20a10 10 0 0 0 20 0c0-8-10-20-10-20z"/><path d="M20 29a4 4 0 0 0 4 4" opacity=".6"/><path d="M5 43c4-2 8-2 12 0s8 2 12 0 8-2 12 0" opacity=".55"/>',
+    "🌦": '<path d="M13 25a6 6 0 0 1 3-11.5 8.5 8.5 0 0 1 16-1.5 6 6 0 0 1 3 13z"/><path d="M17 30l-2 5M25 30l-2 5M33 30l-2 5M21 37l-2 5M29 37l-2 5"/>',
+    "🕳": '<path d="M4 40c4-15 12-25 22-25s16 11 18 25"/><path d="M16 40c0-9 4-13 8-13s8 4 8 13"/><path d="M4 40h40"/><path d="M34 22l3 2M12 28l3-1" opacity=".55"/>',
+    "🏞": '<path d="M4 10l6 9-2 10 4 11M44 10l-6 8 2 10-4 12"/><path d="M23 12c-4 6 6 10 1 17-3 4 2 8 0 13" opacity=".8"/><path d="M27 15c-2 3 2 5 0 8" opacity=".45"/>',
+    "🌴": '<path d="M24 43c-1-8 0-16 1-23"/><path d="M23 38h3M23.3 33h3M23.6 28h3M24 24h2.6" opacity=".6"/><path d="M25 20c-5-6-12-6-16-2M25 20c-3-8-9-11-13-11M25 20c3-8 9-10 13-8M25 20c6-5 13-4 16 1M25 20c0-6 1-10 3-13"/><circle cx="21.5" cy="23.5" r="1.4"/><circle cx="19.5" cy="26" r="1.4"/><path d="M14 43h20" opacity=".55"/>',
+    "🐐": '<path d="M10 22c4-2 16-2 22-1l3-5c.5-3 2.5-4.5 5-4l2 3-2 2-2 5c0 4-2 6-5 6H14c-3 0-5-2-4-6z"/><path d="M14 28v10M18 28v10M29 28v10M33 28v10"/><path d="M38 12c0-4-4-6-7-5M41 17l1 4M10 22l-3-3"/><path d="M5 41h38" opacity=".5"/>',
+    "⛵": '<path d="M6 32h36l-4 6H11z"/><path d="M22 32V10M12 16l28-8"/><path d="M14 15.5l24-6.9c-2 9.4-5 16.4-14 21.4z" opacity=".85"/><path d="M4 43c4-2 8-2 12 0s8 2 12 0 8-2 12 0" opacity=".55"/>',
+    "🏠": '<path d="M10 42V20h28v22"/><path d="M10 20v-4h4v4M17 20v-4h4v4M24 20v-4h4v4M31 20v-4h4v4M35 20v-4h3v4"/><path d="M21 42v-9c0-3 6-3 6 0v9M14 26h4v4h-4zM30 26h4v4h-4z"/><path d="M5 42h38" opacity=".55"/>',
+    "👨": MAN, "👳": MAN, "👳‍♂": MAN,
+    "👩": WOMAN, "🧕": WOMAN,
+    "👦": BOY, "🧒": BOY,
+    "👧": GIRL,
+    "👴": MAN + CANE, "👵": WOMAN + CANE
+  };
+  // same picture, other emoji for it
+  PIC_DRAWINGS["🌙"] = PIC_DRAWINGS["🌕"]; PIC_DRAWINGS["🏔"] = PIC_DRAWINGS["⛰"];
+  PIC_DRAWINGS["🐫"] = PIC_DRAWINGS["🐪"]; PIC_DRAWINGS["🌧"] = PIC_DRAWINGS["🌦"];
+  const picKey = (p)=> String(p || "").replace(/️/g, "").trim();
+  function picDrawing(pic){ return Object.prototype.hasOwnProperty.call(PIC_DRAWINGS, picKey(pic)) ? PIC_DRAWINGS[picKey(pic)] : ""; }
+  // The HTML for a word's picture: its drawing, else the emoji in one colour.
+  function picHTML(pic){
+    if(!pic) return "";
+    const d = picDrawing(pic);
+    return d ? '<svg class="afd-draw" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" ' +
+               'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'
+             : '<span class="afd-pic">' + escHtml(picKey(pic)) + '</span>';   // without U+FE0F, which forces the colour font
+  }
+  // The font and the two classes, once, on every page that loads this file. The
+  // font sits beside this script and shares its ?v= stamp (cache-first offline).
+  (function picStyle(){
+    try{
+      const me = document.currentScript && document.currentScript.src;
+      const base = me ? new URL(".", me) : new URL(".", document.baseURI);
+      const v = me ? (new URL(me).searchParams.get("v") || "") : "";
+      const url = new URL("fonts/afd-pictures.woff2" + (v ? "?v=" + v : ""), base).href;
+      const st = document.createElement("style"); st.id = "afd-pic-style";
+      st.textContent =
+        '@font-face{font-family:"AFD Pictures";src:url("' + url + '") format("woff2");font-display:block}' +
+        '.afd-pic{font-family:"AFD Pictures",sans-serif;font-variant-emoji:text;line-height:1;font-weight:400}' +
+        'svg.afd-draw{width:76% !important;height:76% !important;display:block;margin:auto}';
+      (document.head || document.documentElement).appendChild(st);
+    }catch(_){}
+  })();
+
   /* ---- identicon — a stable, unique, abstract mark for an entry -------------
      Deterministic from the entryId: the same entry always gets the same "face"
      no matter who records it or how many times. This is the DEFAULT thumbnail so
@@ -1968,7 +2038,7 @@ window.AFDCore = (function(){
     hushUI, setCapturing, isCapturing, langs, langPill, ownLang,
     MIC_CONSTRAINTS, openStream,
     STRINGS, t, tf, tHTML, authErrorKey,
-    identicon, stepHistory, dotsHTML, escHtml, buzz, squareJpeg, pickSquare,
+    identicon, picHTML, picDrawing, stepHistory, dotsHTML, escHtml, buzz, squareJpeg, pickSquare,
     ledgerPanel, renderFooter
   };
 })();

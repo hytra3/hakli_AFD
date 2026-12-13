@@ -20,7 +20,7 @@ const init = ()=>{ try{ localStorage.setItem("afd_display_mode","bridge"); }catc
 // a tiny real PNG, so the page's canvas re-encode has something to draw
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DwHwyBNBgwMDAwAAD/7wf5cCRYnwAAAABJRU5ErkJggg==", "base64");
 const thumbOf = (page, id)=> page.evaluate((id)=>{ const t=document.querySelector(`.thumb[data-entry="${id}"]`);
-  return t ? { img: t.querySelector("img") ? t.querySelector("img").getAttribute("src") : "", text: t.textContent } : null; }, id);
+  return t ? { img: t.querySelector("img") ? t.querySelector("img").getAttribute("src") : "", text: t.textContent, draw: !!t.querySelector("svg.afd-draw") } : null; }, id);
 const openEdit = (page)=> page.evaluate(()=>[...document.querySelectorAll(".wt-btn")].find(b=>/Edit word/.test(b.textContent)).click());
 
 await scenario("the fig shows its built-in photo, not the olive", async ()=>{
@@ -30,7 +30,7 @@ await scenario("the fig shows its built-in photo, not the olive", async ()=>{
   const f = await thumbOf(page, "ent_fig");
   ok("fig's thumb is the bundled photo", f && /img\/words\/fig\.jpg$/.test(f.img), JSON.stringify(f));
   const s = await thumbOf(page, "ent_sun");
-  ok("other words keep their emoji", s && !s.img && s.text==="☀️", JSON.stringify(s));
+  ok("other words keep their picture (the sun's drawing, 12-13)", s && !s.img && s.draw, JSON.stringify(s));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
@@ -58,7 +58,7 @@ await scenario("a steward takes a photo for a seeded word, then removes it", asy
   const d2 = await page.evaluate(()=> globalThis.__FS["afd_entries/ent_sun"]);
   ok("Remove photo clears the field", d2.image===undefined && d2.imageBy==="uSteward", JSON.stringify(d2));
   const t2 = await thumbOf(page, "ent_sun");
-  ok("…and the emoji is back", t2 && !t2.img && t2.text==="☀️", JSON.stringify(t2));
+  ok("…and the picture is back", t2 && !t2.img && t2.draw, JSON.stringify(t2));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
