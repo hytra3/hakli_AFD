@@ -35,6 +35,9 @@
   :is(.btn,.state,.nav,a.small,.who,h2) .t-en::before{content:" · "}
   a.back::before{content:"← "} html[dir="rtl"] a.back::before{content:"→ "}
   .t-switch{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:20px; padding:4px 11px; font-size:12px; cursor:pointer; white-space:nowrap}
+  .t-switch{display:inline-flex; padding:3px; gap:2px; align-items:stretch}
+  .t-switch .seg{display:flex; align-items:center; padding:2px 9px; border-radius:16px; color:var(--muted)}
+  .t-switch .seg.on{background:var(--accent-bg, var(--line)); color:var(--accent, var(--ink)); font-weight:600}
   .navrow{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px}
   .navrow .nav{margin-bottom:0}
   html[dir="rtl"] .who{text-align:left}

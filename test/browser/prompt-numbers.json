@@ -937,6 +937,11 @@
   "A11.348": "screen:stw.cand.promote",
   "A11.349": "screen:stw.cand.dismiss",
   "A11.350": "screen:stw.ledger.promotespell",
-  "A11.351": "screen:stw.ledger.dismisscand"
+  "A11.351": "screen:stw.ledger.dismisscand",
+  "A11.352": "screen:stw.lead.words",
+  "A11.353": "screen:stw.lead.builtin",
+  "A11.354": "screen:stw.title.builtin",
+  "A11.355": "screen:stw.title.hidden",
+  "A11.356": "screen:tools.nav.warm"
  }
 }
