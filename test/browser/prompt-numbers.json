@@ -952,6 +952,7 @@
   "A11.363": "screen:stw.todo.done",
   "A11.364": "screen:stw.todo.lead.ar",
   "A11.365": "screen:stw.todo.lead.spell",
-  "A11.366": "screen:stw.todo.lead.voice"
+  "A11.366": "screen:stw.todo.lead.voice",
+  "A11.367": "screen:stw.act.closekeep"
  }
 }

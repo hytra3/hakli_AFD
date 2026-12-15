@@ -227,5 +227,24 @@ await scenario("Send while still recording keeps the note", async ()=>{
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
+await scenario("steward: a report on a hidden built-in word closes without showing it again", async ()=>{
+  const FS = {
+    "afd_admins/uTest1": { at:1 },
+    "afd_entries/ent_barber": { gloss:"barber", glossAr:"حلاق", seededAt:"2026-10-07", hiddenAt:{ __ts:Date.now() - 5000 } },
+    "afd_flags/ent_barber~card~uR1": { kind:"card", entryId:"ent_barber", reason:"other", by:"uR1", held:false, at:{ __ts:Date.now() } },
+  };
+  const { page, state } = await newPage(browser, srv.url, { fs:FS, user:ME, init });
+  await page.goto(srv.url + "/steward.html#reports");
+  await page.waitForSelector("#list .flagrow", { timeout:10000 });
+  const label = await page.$eval("#list .actions .btn.primary", b => b.textContent);
+  ok("the button says the report closes and the word stays hidden", /stays hidden/.test(label), label);
+  await page.click("#list .actions .btn.primary");
+  await page.waitForTimeout(600);
+  const fs = await fsOf(page), e = fs["afd_entries/ent_barber"], f = fs["afd_flags/ent_barber~card~uR1"];
+  ok("the word is still hidden", !!e.hiddenAt, JSON.stringify(e));
+  ok("the report is decided, as hidden", !!f.resolvedAt && f.resolution === "hidden", JSON.stringify(f));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
 await browser.close(); srv.close();
 finish();

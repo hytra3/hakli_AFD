@@ -1294,7 +1294,9 @@ window.AFDCore = (function(){
     "stw.todo.done":           { en:"Nothing left here. Well done!", ar:"لم يبقَ شيء هنا. أحسنتم!" },
     "stw.todo.lead.ar":        { en:"Open a word and add its Arabic meaning. It leaves this list once it has one.", ar:"افتح الكلمة وأضِف معناها بالعربية. تخرج من هذه القائمة حين يُضاف المعنى." },
     "stw.todo.lead.spell":     { en:"A spelling was suggested for these words. Make it the word, or dismiss it.", ar:"اقتُرحت كتابة لهذه الكلمات. اجعلها الكلمة أو تجاهلها." },
-    "stw.todo.lead.voice":     { en:"Nobody has recorded these words yet. Open one to record it.", ar:"لم يسجّل أحد هذه الكلمات بعد. افتح كلمة لتسجّلها." }
+    "stw.todo.lead.voice":     { en:"Nobody has recorded these words yet. Open one to record it.", ar:"لم يسجّل أحد هذه الكلمات بعد. افتح كلمة لتسجّلها." },
+    // a report on a built-in word that is already hidden (12-15). Appended last; ar PROVISIONAL.
+    "stw.act.closekeep":       { en:"Close report (stays hidden)", ar:"أغلِق البلاغ (تبقى مخفيّة)" }
   };
   function t(key, mode){
     const s = STRINGS[key];
