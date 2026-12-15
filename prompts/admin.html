@@ -40,6 +40,19 @@
   .t-switch .seg.on{background:var(--accent-bg, var(--line)); color:var(--accent, var(--ink)); font-weight:600}
   .navrow{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px}
   .navrow .nav{margin-bottom:0}
+  /* the top menu (12-15): the same boxed bar as the steward page; on its own row here (the page is narrow) */
+  .navrow{flex-wrap:wrap; padding-bottom:10px; margin-bottom:16px; border-bottom:1px solid var(--line)}
+  .navrow .t-switch{margin-inline-start:auto}
+  .nav.menu{order:2; flex:1 1 100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); font-size:13px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  .nav.menu a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px; padding:6px 4px;
+    color:var(--ink); text-decoration:none; text-align:center; line-height:1.2}
+  .nav.menu a + a{border-inline-start:1px solid var(--line)}
+  .nav.menu a:hover{background:var(--accent-bg); color:var(--accent)}
+  .nav.menu .ic{font-size:18px; line-height:1}
+  .wrap .nav.menu :is(.t-ar,.t-en){display:block}
+  .wrap .nav.menu .t-en{font-size:11px; color:var(--muted); opacity:1}
+  .wrap .nav.menu .t-en::before{content:none}
   html[dir="rtl"] .who{text-align:left}
   code{direction:ltr; unicode-bidi:isolate}
   input[type=email], input[type=password]{direction:ltr; text-align:left}
@@ -95,7 +108,12 @@
 <body>
 <div class="wrap">
   <div class="navrow">
-    <div class="nav"><a href="../index.html" class="back" data-t="tools.nav.dictionary">Dictionary</a> · <a href="../steward.html" data-t="tools.nav.words">Contributed words</a> · <a href="index.html" data-t="tools.nav.prompts">Voice prompts</a></div>
+    <nav class="nav menu" aria-label="menu">
+      <a href="../index.html"><span class="ic" aria-hidden="true">📖</span><span data-t="tools.nav.dictionary">Dictionary</span></a>
+      <a href="../steward.html"><span class="ic" aria-hidden="true">🗂️</span><span data-t="tools.nav.words">Contributed words</span></a>
+      <a href="index.html"><span class="ic" aria-hidden="true">🗣️</span><span data-t="tools.nav.prompts">Voice prompts</span></a>
+      <a href="../warm.html"><span class="ic" aria-hidden="true">🔥</span><span data-t="tools.nav.warm">Warm</span></a>
+    </nav>
     <button id="langSwitch"></button>
   </div>
   <div class="top">
