@@ -1274,7 +1274,15 @@ window.AFDCore = (function(){
     "stw.cand.promote":        { en:"Make this the word", ar:"اجعلها الكلمة" },
     "stw.cand.dismiss":        { en:"Dismiss", ar:"تجاهل" },
     "stw.ledger.promotespell": { en:"candidate made the word", ar:"اعتُمدت الصيغة المقترحة كلمةً" },
-    "stw.ledger.dismisscand":  { en:"candidate dismissed", ar:"أُزيلت الصيغة المقترحة" }
+    "stw.ledger.dismisscand":  { en:"candidate dismissed", ar:"أُزيلت الصيغة المقترحة" },
+    // steward page polish (12-15): a title and a short lead for each tab, and the
+    // Warm link. Appended last so review numbers don't shift; stw.lead stays in the
+    // list (now split in two below). ar PROVISIONAL — pending review.
+    "stw.lead.words":          { en:"Words people add from the “add a word” page. Look, listen, and take down what shouldn't be there.", ar:"كلماتٌ يضيفها الناس من صفحة «أضِف كلمة». انظر واستمع، وأزِل ما لا ينبغي أن يكون هنا." },
+    "stw.lead.builtin":        { en:"The starter words from the wordlist. They never wait for review: hide one that has no word in Hakli.", ar:"كلمات القائمة الأولى. لا تنتظر المراجعة: أخفِ منها ما ليس له كلمة بالحَكلي." },
+    "stw.title.builtin":       { en:"Built-in words", ar:"الكلمات المبدئية" },
+    "stw.title.hidden":        { en:"Hidden words", ar:"الكلمات المخفيّة" },
+    "tools.nav.warm":          { en:"Warm", ar:"التسخين" }
   };
   function t(key, mode){
     const s = STRINGS[key];

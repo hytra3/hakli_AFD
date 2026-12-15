@@ -66,11 +66,14 @@ window.AFDTools = (function(){
     }
   }
 
-  // The switch names the mode you are in; tapping it changes to the other.
+  // The switch shows both modes, the one you are in marked (.seg.on); tapping it
+  // changes to the other. (12-15: it used to name only the current mode, so in
+  // Arabic only it was a bare "عربي" that didn't say what it would do.)
   function paintSwitch(b){
-    // the mode's own name, as its readers write it (STRINGS, so it is translated with the rest)
-    const name = S()[mode === "bridge" ? "tools.mode.both" : "tools.mode.ar"] || {};
-    b.innerHTML = '<span lang="ar">' + esc(name.ar || name.en || mode) + '</span>';
+    // each mode's own name, as its readers write it (STRINGS, so it is translated with the rest)
+    const seg = (key, m) => { const n = S()[key] || {};
+      return '<span class="seg' + (mode === m ? ' on' : '') + '" lang="ar">' + esc(n.ar || n.en || m) + '</span>'; };
+    b.innerHTML = seg("tools.mode.ar", "script") + seg("tools.mode.both", "bridge");
     const other = mode === "bridge" ? "tools.switch.toar" : "tools.switch.toboth";
     b.title = text(other); b.setAttribute("aria-label", text(other));
   }

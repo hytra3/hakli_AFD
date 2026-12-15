@@ -57,9 +57,12 @@
   *{box-sizing:border-box}
   html,body{margin:0}
   body{background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;}
-  .wrap{max-width:640px; margin:0 auto; padding:16px 16px 48px;}
-  h1{font-size:18px; margin:8px 0 4px;}
-  .lead{font-size:13px; color:var(--muted); margin-bottom:14px;}
+  .wrap{max-width:760px; margin:0 auto; padding:16px 16px 48px;}
+  h1{font-size:20px; line-height:1.25; margin:0;}
+  h1 .t-en{font-size:15px; font-weight:600;}
+  .lead{font-size:13px; line-height:1.55; color:var(--muted); margin:8px 0 16px; max-width:60ch;}
+  .lead .t-ar + .t-en{margin-top:2px}
+  .lead:empty{display:none}
   /* Arabic + English (afd-tools.js): Arabic first, English under it in blocks,
      beside it in buttons, tabs and badges. Arabic only: the page turns RTL. */
   .t-ar{display:block; font-size:max(13px,1em)}
@@ -68,10 +71,21 @@
   :is(.btn,.tab,.badge,.nav,a.small,.who,.meta,.covpick,.cov h3) .t-en::before{content:" · "}
   a.back::before{content:"← "} html[dir="rtl"] a.back::before{content:"→ "}
   .t-switch{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:20px; padding:4px 14px; min-height:44px; font-size:13px; cursor:pointer; white-space:nowrap}
-  .navrow{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px}
+  .navrow{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:18px; padding-bottom:10px; border-bottom:1px solid var(--line)}
   .navrow .nav{margin-bottom:0}
+  /* In Arabic + English, block text keeps to the page's left edge, so the Arabic
+     line sits over the English one instead of floating to the right. */
+  html[dir="ltr"] :is(h1,.lead) .t-ar{text-align:left}
+  /* buttons and tabs: Arabic over English, small — they stay narrow enough to
+     sit in one row instead of each taking its own line */
+  .wrap :is(.btn,.tab) :is(.t-ar,.t-en){display:block; line-height:1.2}
+  .wrap :is(.btn,.tab) .t-en{font-size:11.5px}
+  .wrap :is(.btn,.tab) .t-en::before{content:none}
+  /* the language switch: both modes, the one you're in marked */
+  .t-switch{display:inline-flex; padding:3px !important; gap:2px; align-items:stretch}
+  .t-switch .seg{display:flex; align-items:center; padding:0 11px; border-radius:16px; color:var(--muted)}
+  .t-switch .seg.on{background:var(--accent-bg); color:var(--accent); font-weight:600}
   html[dir="rtl"] .who{text-align:left}
-  html[dir="rtl"] .tab .n{margin-left:0; margin-right:4px}
   html[dir="rtl"] .gloss .ar{margin-left:0; margin-right:8px}
   input[type=email], input[type=password]{direction:ltr; text-align:left}
   .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:12px;}
@@ -85,17 +99,26 @@
   .note{background:var(--warm-bg); color:var(--warm); border-radius:12px; padding:12px 14px; font-size:13px; margin-top:14px;}
   .msg{font-size:12px; color:var(--muted); margin-top:10px; min-height:16px;}
   .hidden{display:none !important;}
-  .top{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap}
+  .top h1{flex:1 1 auto}
   .who{font-size:12px; color:var(--muted); text-align:right;}
   a.small{font-size:12px; color:var(--accent);}
   .tip{font-size:12px; color:var(--muted); margin-top:12px; line-height:1.45;}
-  .nav{font-size:13px; color:var(--muted); margin-bottom:10px;}
-  .nav a{color:var(--accent);}
+  .nav{display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--muted); margin-bottom:10px;}
+  .nav a{color:var(--accent); text-decoration:none; white-space:nowrap}
+  .nav a:hover{text-decoration:underline}
 
-  .tabs{display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;}
-  .tab{border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:20px; padding:6px 12px; font-size:13px; cursor:pointer;}
+  /* tabs: an even grid (8 across, 4 on a phone), so the rows never go ragged */
+  .tabs{display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; margin-top:4px;}
+  @media (max-width:640px){ .tabs{grid-template-columns:repeat(4,minmax(0,1fr));} }
+  .tab{display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:14px; padding:5px 6px; font-size:13px; cursor:pointer; text-align:center; font:inherit; font-size:13px}
   .tab.on{background:var(--accent-bg); border-color:var(--accent); color:var(--accent); font-weight:600;}
-  .tab .n{font-variant-numeric:tabular-nums; opacity:.8; margin-left:4px;}
+  .tab .n{font-variant-numeric:tabular-nums; opacity:.8; font-size:12px}
+  .tab .n:empty{display:none}
+  .statusrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:8px}
+  .statusrow .msg{margin-top:0}
+  a.refresh{white-space:nowrap; text-decoration:none}
+  a.refresh::before{content:"↻ "}
 
   .word{display:grid; grid-template-columns:88px 1fr; gap:14px; align-items:start;}
   .word.is-hidden{border-style:dashed;}
@@ -112,8 +135,13 @@
   .badge.ok{border-color:var(--go); color:var(--go); background:var(--go-bg);}
   .voices{margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; color:var(--muted);}
   .voices .btn{padding:5px 10px; font-size:13px;}
-  .actions{margin-top:10px;}
-  .actions .btn{padding:7px 11px; font-size:13px;}
+  .actions .btn{padding:6px 11px; font-size:13px;}
+  /* listen + decisions on one line; the risky ones (hide, remove) at the far end */
+  .acts-line{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px}
+  .acts-line > .voices{margin-top:0}
+  .acts-line > .actions{flex:1 1 auto}
+  .actions .risk-start{margin-inline-start:auto}
+  @media (max-width:640px){ .actions .risk-start{margin-inline-start:0} }
   .empty{font-size:13px; color:var(--muted); padding:18px 4px;}
   /* Reports (10-26) */
   .subtabs{display:flex; gap:6px; margin-top:12px}
@@ -199,14 +227,14 @@
 <body>
 <div class="wrap">
   <div class="navrow">
-    <div class="nav"><a href="index.html" class="back" data-t="tools.nav.dictionary">Dictionary</a> · <a href="prompts/admin.html" data-t="tools.nav.windows">Prompt windows</a> · <a href="prompts/index.html" data-t="tools.nav.prompts">Voice prompts</a> · <a href="warm.html">التسخين · Warm</a></div>
+    <nav class="nav"><a href="index.html" class="back" data-t="tools.nav.dictionary">Dictionary</a><a href="prompts/admin.html" data-t="tools.nav.windows">Prompt windows</a><a href="prompts/index.html" data-t="tools.nav.prompts">Voice prompts</a><a href="warm.html" data-t="tools.nav.warm">Warm</a></nav>
     <button id="langSwitch"></button>
   </div>
   <div class="top">
-    <div><h1 data-t="tools.nav.words">Contributed words</h1></div>
+    <h1 id="title" data-t="tools.nav.words">Contributed words</h1>
     <div class="who"><span id="who"></span> <a href="#" id="signout" class="small hidden" data-t="tools.signout">sign out</a></div>
   </div>
-  <div class="lead" data-t="stw.lead">Words people add from the “add a word” page. Look, listen, and take down what shouldn’t be there. Built-in holds the starter words: hide one that has no word in Hakli.</div>
+  <div class="lead" id="lead" data-t="stw.lead.words">Words people add from the “add a word” page. Look, listen, and take down what shouldn’t be there.</div>
 
   <!-- sign in -->
   <div id="signin" class="card">
@@ -220,20 +248,20 @@
 
   <!-- panel -->
   <div id="panel" class="hidden">
-    <div class="top">
-      <div class="tabs" id="tabs">
-        <button class="tab on" data-tab="review"><span data-t="stw.tab.review">To review</span><span class="n" id="n-review"></span></button>
-        <button class="tab" data-tab="flags"><span data-t="stw.tab.flags">Reports</span><span class="n" id="n-flags"></span></button>
-        <button class="tab" data-tab="hidden"><span data-t="stw.tab.hidden">Hidden</span><span class="n" id="n-hidden"></span></button>
-        <button class="tab" data-tab="all"><span data-t="stw.tab.all">All</span><span class="n" id="n-all"></span></button>
-        <button class="tab" data-tab="builtin"><span data-t="stw.tab.builtin">Built-in</span><span class="n" id="n-builtin"></span></button>
-        <button class="tab" data-tab="coverage"><span data-t="stw.tab.coverage">Coverage</span><span class="n" id="n-coverage"></span></button>
-        <button class="tab" data-tab="stats"><span data-t="stw.tab.stats">Stats</span></button>
-        <button class="tab" data-tab="inbox"><span data-t="stw.tab.inbox">Inbox</span><span class="n" id="n-inbox"></span></button>
-      </div>
-      <a href="#" id="refresh" class="small" data-t="tools.refresh">refresh</a>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="review"><span data-t="stw.tab.review">To review</span><span class="n" id="n-review"></span></button>
+      <button class="tab" data-tab="flags"><span data-t="stw.tab.flags">Reports</span><span class="n" id="n-flags"></span></button>
+      <button class="tab" data-tab="hidden"><span data-t="stw.tab.hidden">Hidden</span><span class="n" id="n-hidden"></span></button>
+      <button class="tab" data-tab="all"><span data-t="stw.tab.all">All</span><span class="n" id="n-all"></span></button>
+      <button class="tab" data-tab="builtin"><span data-t="stw.tab.builtin">Built-in</span><span class="n" id="n-builtin"></span></button>
+      <button class="tab" data-tab="coverage"><span data-t="stw.tab.coverage">Coverage</span><span class="n" id="n-coverage"></span></button>
+      <button class="tab" data-tab="stats"><span data-t="stw.tab.stats">Stats</span></button>
+      <button class="tab" data-tab="inbox"><span data-t="stw.tab.inbox">Inbox</span><span class="n" id="n-inbox"></span></button>
     </div>
-    <div class="msg" id="msg"></div>
+    <div class="statusrow">
+      <div class="msg" id="msg"></div>
+      <a href="#" id="refresh" class="small refresh" data-t="tools.refresh">refresh</a>
+    </div>
     <div id="list"><div class="empty" data-t="tools.loading">loading…</div></div>
     <div class="note" data-t="stw.note"></div>
   </div>
@@ -350,8 +378,20 @@ document.querySelectorAll("#tabs .tab").forEach(b=>{
   b.onclick = ()=>{ tab = b.dataset.tab; paint(); };
 });
 
+// The heading and its one-line lead follow the tab (12-15 polish).
+const TITLE = { review:"tools.nav.words", all:"tools.nav.words", hidden:"stw.title.hidden", builtin:"stw.title.builtin",
+                flags:"stw.tab.flags", coverage:"stw.tab.coverage", stats:"stw.tab.stats", inbox:"stw.tab.inbox" };
+const LEAD  = { review:"stw.lead.words", all:"stw.lead.words", builtin:"stw.lead.builtin" };
+function paintHead(){
+  const t = $("title"), l = $("lead");
+  t.dataset.t = TITLE[tab] || "tools.nav.words"; t.innerHTML = H(t.dataset.t);
+  if(LEAD[tab]){ l.dataset.t = LEAD[tab]; l.innerHTML = H(LEAD[tab]); }
+  else { delete l.dataset.t; l.innerHTML = ""; }
+}
+
 function paint(){
   document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  paintHead();
   $("n-review").textContent = words.filter(inReview).length;
   $("n-hidden").textContent = words.filter(inHidden).length;
   $("n-all").textContent    = words.filter(inAll).length;
@@ -1040,8 +1080,10 @@ function row(w){
           : H("stw.seeded")) + ` · ` +
         `<a class="small" href="index.html#${encodeURIComponent(id)}" target="_blank" rel="noopener">${H("stw.open")}</a></div>` +
       `<div class="badges">${badges.join("")}</div>` +
-      `<div class="voices"><button class="btn" data-a="listen">${H("stw.voices")}</button></div>` +
-      `<div class="actions btnrow"></div>` +
+      `<div class="acts-line">` +
+        `<div class="voices"><button class="btn" data-a="listen">${H("stw.voices")}</button></div>` +
+        `<div class="actions btnrow"></div>` +
+      `</div>` +
       `<div class="ledger"></div>` +
     `</div>`;
 
@@ -1050,6 +1092,7 @@ function row(w){
   const acts = el.querySelector(".actions");
   const add = (key, cls, fn) => {
     const b = document.createElement("button"); b.className = "btn " + cls; b.innerHTML = H(key);
+    if(/danger/.test(cls) && !acts.querySelector(".danger")) b.classList.add("risk-start");
     b.onclick = async ()=>{
       acts.querySelectorAll("button").forEach(x => x.disabled = true);
       say("msg", "tools.saving");
@@ -1083,7 +1126,7 @@ function row(w){
     load: () => ledgerRows(id),
     onError: (e) => `<div class="meta">${H(notAllowed(e) ? "tools.notallowed" : "tools.err.load", { code: code(e) })}</div>`
   });
-  acts.appendChild(lbtn);
+  acts.insertBefore(lbtn, acts.querySelector(".risk-start"));   // before Hide / Remove, beside the safe ones
   return el;
 }
 // Build a card's provenance-ledger rows (an HTML string) for the shared panel.
