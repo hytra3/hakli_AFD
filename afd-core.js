@@ -1282,7 +1282,19 @@ window.AFDCore = (function(){
     "stw.lead.builtin":        { en:"The starter words from the wordlist. They never wait for review: hide one that has no word in Hakli.", ar:"كلمات القائمة الأولى. لا تنتظر المراجعة: أخفِ منها ما ليس له كلمة بالحَكلي." },
     "stw.title.builtin":       { en:"Built-in words", ar:"الكلمات المبدئية" },
     "stw.title.hidden":        { en:"Hidden words", ar:"الكلمات المخفيّة" },
-    "tools.nav.warm":          { en:"Warm", ar:"التسخين" }
+    "tools.nav.warm":          { en:"Warm", ar:"التسخين" },
+    // steward "What needs doing" (12-15): live counts that tap through to the work.
+    // Appended last so review numbers don't shift. ar PROVISIONAL — pending review.
+    "stw.todo.title":          { en:"What needs doing", ar:"ما يجب عمله" },
+    "stw.todo.ar":             { en:"Words missing Arabic", ar:"كلمات بلا معنى عربي" },
+    "stw.todo.spell":          { en:"Hakli spellings to confirm", ar:"كتابات حَكلية تنتظر التأكيد" },
+    "stw.todo.voice":          { en:"Words with no voice yet", ar:"كلمات بلا صوت بعد" },
+    "stw.todo.flags":          { en:"Reports to check", ar:"بلاغات تنتظر المراجعة" },
+    "stw.todo.review":         { en:"New words to look at", ar:"كلمات جديدة للمراجعة" },
+    "stw.todo.done":           { en:"Nothing left here. Well done!", ar:"لم يبقَ شيء هنا. أحسنتم!" },
+    "stw.todo.lead.ar":        { en:"Open a word and add its Arabic meaning. It leaves this list once it has one.", ar:"افتح الكلمة وأضِف معناها بالعربية. تخرج من هذه القائمة حين يُضاف المعنى." },
+    "stw.todo.lead.spell":     { en:"A spelling was suggested for these words. Make it the word, or dismiss it.", ar:"اقتُرحت كتابة لهذه الكلمات. اجعلها الكلمة أو تجاهلها." },
+    "stw.todo.lead.voice":     { en:"Nobody has recorded these words yet. Open one to record it.", ar:"لم يسجّل أحد هذه الكلمات بعد. افتح كلمة لتسجّلها." }
   };
   function t(key, mode){
     const s = STRINGS[key];
