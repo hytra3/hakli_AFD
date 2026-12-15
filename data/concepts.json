@@ -455,19 +455,6 @@
    ],
    "decidedAt": "2026-10-13"
   },
-  "ent_barber": {
-   "en": "barber",
-   "ar": "حلاق",
-   "propose": [
-    "local:hakli/barber"
-   ],
-   "status": "confirmed",
-   "note": "Not in Concepticon: kept as a local concept of this dictionary.",
-   "concepts": [
-    "local:hakli/barber"
-   ],
-   "decidedAt": "2026-10-13"
-  },
   "ent_white": {
    "en": "white",
    "ar": "أبيض",
@@ -553,13 +540,5 @@
    "decidedAt": "2026-10-13"
   }
  },
- "local": {
-  "local:hakli/barber": {
-   "glosses": {
-    "en": "barber",
-    "ar": "حلاق"
-   },
-   "definition": "A person whose trade is cutting men's hair and shaving or trimming beards."
-  }
- }
+ "local": {}
 }

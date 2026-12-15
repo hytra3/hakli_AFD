@@ -70,11 +70,16 @@ const OBJ = {
   "afd_ui/intro.tour.what.webm": Buffer.from("prompt"),
 };
 
+// data/concepts.json has no local concept right now ("barber" was its only one,
+// removed 2026-12-15: Hakli has no word for it), so the test brings its own.
+const withLocal = (c) => ({ ...c, local: { ...(c.local || {}),
+  "local:hakli/test": { glosses: { en: "test concept", ar: "مفهوم تجريبي" }, definition: "A local concept for the export test." } } });
+
 let pkg, byName, dir, zipPath;
 const lines = (n) => byName[n].toString("utf8").trim().split("\n").filter(Boolean).map(JSON.parse);
 before(async () => {
   pkg = await buildPackage({ db: fakeDb(DOCS), bucket: fakeBucket(OBJ), instance: readInstance(),
-    concepts: JSON.parse(readFileSync(new URL("../data/concepts.json", import.meta.url), "utf8")),
+    concepts: withLocal(JSON.parse(readFileSync(new URL("../data/concepts.json", import.meta.url), "utf8"))),
     now: new Date("2026-10-13T12:00:00Z"), generator: "test" });
   byName = Object.fromEntries(pkg.files.map(f => [f.name, f.data]));
   dir = mkdtempSync(join(tmpdir(), "afdexp-"));
@@ -122,7 +127,7 @@ describe("what the community backup holds", () => {
   it("instance.json names the language by its own code, and the local concepts are listed", () => {
     const i = JSON.parse(byName["instance.json"]);
     assert.equal(i.language.code, "qhk");
-    assert.ok(lines("concepts.jsonl").some(c => c.conceptId === "local:hakli/barber"));
+    assert.ok(lines("concepts.jsonl").some(c => c.conceptId === "local:hakli/test"));
   });
   it("a checksum that doesn't match the one on record is reported", async () => {
     const bad = { ...OBJ, "afd/uA/r_pub.webm": Buffer.from("changed") };
