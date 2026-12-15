@@ -538,6 +538,128 @@
     "concepticon:2409"
    ],
    "decidedAt": "2026-10-13"
+  },
+  "ent_head": {
+   "en": "head",
+   "ar": "رأس / رؤوس",
+   "propose": [
+    "concepticon:1256"
+   ],
+   "status": "proposed"
+  },
+  "ent_hand": {
+   "en": "hand",
+   "ar": "يد / أيادي",
+   "propose": [
+    "concepticon:1277"
+   ],
+   "status": "proposed"
+  },
+  "ent_eye": {
+   "en": "eye",
+   "ar": "عين / عيون",
+   "propose": [
+    "concepticon:1248"
+   ],
+   "status": "proposed"
+  },
+  "ent_eyelash": {
+   "en": "eyelash",
+   "ar": "رمش / رموش",
+   "propose": [
+    "concepticon:1540"
+   ],
+   "status": "proposed"
+  },
+  "ent_hair": {
+   "en": "hair",
+   "ar": "شعر",
+   "propose": [
+    "concepticon:2648"
+   ],
+   "status": "proposed",
+   "note": "HAIR (HEAD); 1040 HAIR is the broader alternative"
+  },
+  "ent_nose": {
+   "en": "nose",
+   "ar": "أنف / أنوف",
+   "propose": [
+    "concepticon:1221"
+   ],
+   "status": "proposed"
+  },
+  "ent_ear": {
+   "en": "ear",
+   "ar": "أذن / أذنين",
+   "propose": [
+    "concepticon:1247"
+   ],
+   "status": "proposed"
+  },
+  "ent_cheek": {
+   "en": "cheek",
+   "ar": "خدّ / خدود",
+   "propose": [
+    "concepticon:1730"
+   ],
+   "status": "proposed",
+   "note": "glossing sheet marks the meaning as unsure"
+  },
+  "ent_beard": {
+   "en": "beard",
+   "ar": "لحية",
+   "propose": [
+    "concepticon:678"
+   ],
+   "status": "proposed"
+  },
+  "ent_chin": {
+   "en": "chin",
+   "ar": "ذقن",
+   "propose": [
+    "concepticon:1510"
+   ],
+   "status": "proposed"
+  },
+  "ent_tooth": {
+   "en": "tooth",
+   "ar": "سِنّة / أسنان",
+   "propose": [
+    "concepticon:1380"
+   ],
+   "status": "proposed"
+  },
+  "ent_eyelid": {
+   "en": "eyelid",
+   "ar": "جفن / جفون",
+   "propose": [
+    "concepticon:17"
+   ],
+   "status": "proposed"
+  },
+  "ent_forehead": {
+   "en": "forehead",
+   "ar": "جبهة / جباه",
+   "propose": [
+    "concepticon:123"
+   ],
+   "status": "proposed"
+  },
+  "ent_jaw": {
+   "en": "jaw",
+   "ar": "فك",
+   "propose": [
+    "concepticon:798"
+   ],
+   "status": "proposed",
+   "note": "glossing sheet marks the meaning as unsure"
+  },
+  "ent_dimple": {
+   "en": "dimple",
+   "ar": "غمازة / غمازات",
+   "propose": [],
+   "status": "proposed",
+   "note": "Concepticon has no DIMPLE; answer local:hakli/dimple or n"
   }
  },
  "local": {}
