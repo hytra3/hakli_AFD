@@ -838,7 +838,12 @@ function flagCard(g){
     acts.appendChild(b);
   };
   const live = g.target && !(g.kind === "voice" && t.consent === "deleted") && !(g.kind === "card" && t.removedAt);
-  if(g.open){
+  // A built-in word the steward already hid: closing the report doesn't show it
+  // again (clearTarget never touches a seed), so say so and record it as "hidden".
+  const seedHidden = g.kind === "card" && !contributed(g) && hiddenNow(g);
+  if(g.open && seedHidden){
+    add("stw.act.closekeep", "primary", () => resolveFlags(g, "hidden"));
+  }else if(g.open){
     add("stw.act.approve", "primary", () => clearTarget(g));
     if(live && (g.kind === "voice" || contributed(g))) add("stw.act.keephidden", "danger", () => hideTarget(g));
   }else if(live && hiddenNow(g)){
