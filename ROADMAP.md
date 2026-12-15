@@ -1676,6 +1676,14 @@ talking *about* the word — use, a story, another form — in **any language**.
 - **Files:** `afd-firestore.rules` (steward moderation branches seed-inclusive), `steward.html`
   ("seeded" row label), `afd-core.js` (`stw.seeded` string — Arabic MSA draft, flag for review),
   `test/moderation.rules.test.mjs`. **Deploy the Firestore rules with the site.**
+- **2026-12-15: "barber" taken out of the seed list.** Hakli has no native word for it. Removed
+  from `afd-words.js` and from `data/concepts.json` (its link and `local:hakli/barber`, the only
+  local concept). Checked first: `afd_entries/ent_barber` had 0 public voices and no spellings.
+  Two gaps found on the way, not fixed here: (1) the browse list in `index.html` builds seed cards
+  from `afd-words.js` without checking `hiddenAt`, so hiding a seed in Firestore alone would *not*
+  take it off the dictionary list; (2) `steward.html` lists only `source == "user"` words, so a
+  steward has no button to hide a seed. `seed-entries.mjs` never deletes, so the Firestore card
+  stays and is hidden by hand (`hiddenAt`), which keeps it out of search.
 
 
 ## Seeding pipeline: the glossing sheet feeds the wordlist (2026-11-23)

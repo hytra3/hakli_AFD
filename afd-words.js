@@ -56,7 +56,6 @@ window.AFDWords = [
  {id:"medicine",en:"medicine",ar:"دواء",pic:"💊",dom:"objects",ref:"haboob"},
  {id:"home",en:"home",ar:"بيت",pic:"🏠",dom:"places",ref:"oat"},
  {id:"school",en:"school",ar:"مدرسة",pic:"🏫",dom:"places",ref:"madrest"},
- {id:"barber",en:"barber",ar:"حلاق",pic:"💈",dom:"people",ref:"halaQ"},
  {id:"white",en:"white",ar:"أبيض",pic:"⬜",dom:"colour",ref:"loon"},
  {id:"red",en:"red",ar:"أحمر",pic:"🟥",dom:"colour",ref:"awthr"},
  {id:"black",en:"black",ar:"أسود",pic:"⬛",dom:"colour",ref:""},
