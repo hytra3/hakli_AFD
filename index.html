@@ -1098,9 +1098,9 @@ async function renderBrowse(){
   resultsEl.innerHTML = '<div class="loadingdots" role="status" aria-label="Loading the dictionary"><span></span><span></span><span></span></div>';
   resultsEl.classList.remove("hidden"); document.body.classList.add("has-results");
 
-  const words = window.AFDWords || [];
-  const seedIds = words.map(w=>AFDCore.entryIdFor(w.id));
-  const seen = new Set(seedIds);
+  const allWords = window.AFDWords || [];
+  const allSeedIds = allWords.map(w=>AFDCore.entryIdFor(w.id));
+  const seen = new Set(allSeedIds);
   // ONE read of every word card (10-15). Each card then builds from the doc it's
   // handed, and its 🔊💬📖 counts come from the doc's `voices` (kept by the
   // afd-voice-counts function) — no per-word read or count query. Was ~91
@@ -1111,6 +1111,12 @@ async function renderBrowse(){
   try{ all = await getDocs(collection(db,"afd_entries")); }catch(e){ console.warn("[AFD] browse: entries", e); }
   if(my!==renderToken) return;
   const byId = new Map(all ? all.docs.map(d=>[d.id, d.data()||{}]) : []);
+  // A built-in word a steward hid (steward.html → Built-in, 12-15) or joined into
+  // another card leaves the list like a contributed one; its id stays in `seen`
+  // so the contributed pass below can't bring it back.
+  const gone = id => { const x = byId.get(id); return !!(x && (x.hiddenAt || x.removedAt || x.mergedInto)); };
+  const keep = allSeedIds.map(id => !gone(id));
+  const words = allWords.filter((_, i) => keep[i]), seedIds = allSeedIds.filter((_, i) => keep[i]);
   const seedCards = await Promise.all(seedIds.map(id =>
     entryCard(byId.has(id) ? {entryId: id, meta: byId.get(id)} : {entryId: id}, false).catch(()=>null)));
   if(my!==renderToken) return;

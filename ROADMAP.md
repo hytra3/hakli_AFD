@@ -1679,11 +1679,21 @@ talking *about* the word — use, a story, another form — in **any language**.
 - **2026-12-15: "barber" taken out of the seed list.** Hakli has no native word for it. Removed
   from `afd-words.js` and from `data/concepts.json` (its link and `local:hakli/barber`, the only
   local concept). Checked first: `afd_entries/ent_barber` had 0 public voices and no spellings.
-  Two gaps found on the way, not fixed here: (1) the browse list in `index.html` builds seed cards
-  from `afd-words.js` without checking `hiddenAt`, so hiding a seed in Firestore alone would *not*
-  take it off the dictionary list; (2) `steward.html` lists only `source == "user"` words, so a
-  steward has no button to hide a seed. `seed-entries.mjs` never deletes, so the Firestore card
-  stays and is hidden by hand (`hiddenAt`), which keeps it out of search.
+  `seed-entries.mjs` never deletes, so the Firestore card stays; hide it (`hiddenAt`) to keep it
+  out of search.
+- **2026-12-15: stewards can hide a built-in word from `steward.html`** (Marty chose this over
+  dropping the built-in/contributed split). Two gaps closed: the steward page listed only
+  `source == "user"` words, so there was no button for a seed; and the browse list in `index.html`
+  built seed cards from `afd-words.js` without checking `hiddenAt`, so a hidden seed stayed listed.
+  Now: a **Built-in** tab (seeds A–Z, Hide / Show again, no review queue); `index.html` drops a
+  seed that is hidden, removed or joined; the recorder's walk skips one. **Kept on purpose:** a
+  hidden seed stays in `afd-words.js`, because `withdrawSpeaker` (afd-card.js) finds takes on
+  seed-list words plus contributed words, so taking a word out of the list could strand a private
+  take there. Prefer hiding to deleting from the list; delete only after
+  `node scripts/word-voices.mjs <word>` shows no takes at all. Why not drop the distinction: the
+  list in the file is what the recorder walks and what withdrawal scans, so moving it into
+  Firestore is days of work on the consent path for no visible gain. Test:
+  `test/browser/builtin-hide.browser.mjs`.
 
 
 ## Seeding pipeline: the glossing sheet feeds the wordlist (2026-11-23)
