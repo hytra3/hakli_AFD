@@ -75,7 +75,7 @@
   .navrow .nav{margin-bottom:0}
   /* In Arabic + English, block text keeps to the page's left edge, so the Arabic
      line sits over the English one instead of floating to the right. */
-  html[dir="ltr"] :is(h1,.lead) .t-ar{text-align:left}
+  html[dir="ltr"] :is(h1,.lead,.todo h2,.todo-item) .t-ar{text-align:left}
   /* buttons and tabs: Arabic over English, small — they stay narrow enough to
      sit in one row instead of each taking its own line */
   .wrap :is(.btn,.tab) :is(.t-ar,.t-en){display:block; line-height:1.2}
@@ -115,6 +115,22 @@
   .tab.on{background:var(--accent-bg); border-color:var(--accent); color:var(--accent); font-weight:600;}
   .tab .n{font-variant-numeric:tabular-nums; opacity:.8; font-size:12px}
   .tab .n:empty{display:none}
+  /* What needs doing */
+  .todo{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px 14px; margin-bottom:14px}
+  .todo h2{font-size:15px; margin:0 0 8px}
+  .todo h2 .t-en{font-size:12px; font-weight:500}
+  .todo-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px}
+  .todo-item{display:flex; align-items:center; gap:10px; min-height:52px; width:100%; text-align:start; font:inherit; font-size:14px;
+    border:1px solid var(--warm); background:var(--warm-bg); color:var(--ink); border-radius:12px; padding:8px 12px; cursor:pointer}
+  .todo-item .ic{font-size:20px; line-height:1; flex:0 0 auto}
+  .todo-item .lbl{flex:1 1 auto; min-width:0}
+  .todo-item .lbl .t-ar, .todo-item .lbl .t-en{display:block; line-height:1.25}
+  .todo-item .lbl .t-en{font-size:12px; opacity:.72}
+  .todo-item .lbl .t-en::before{content:none}
+  .todo-item .cnt{font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--warm); flex:0 0 auto}
+  .todo-item.done{border-color:var(--line); background:var(--card); color:var(--muted)}
+  .todo-item.done .cnt{color:var(--go)}
+  .todo-item.on{outline:2px solid var(--accent); outline-offset:1px}
   .statusrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:8px}
   .statusrow .msg{margin-top:0}
   a.refresh{white-space:nowrap; text-decoration:none}
@@ -248,6 +264,12 @@
 
   <!-- panel -->
   <div id="panel" class="hidden">
+    <!-- What needs doing (12-15): live counts; each taps through to the words
+         themselves and ticks itself off when its count reaches zero. -->
+    <section class="todo" aria-labelledby="todoTitle">
+      <h2 id="todoTitle" data-t="stw.todo.title">What needs doing</h2>
+      <div class="todo-list" id="todo"></div>
+    </section>
     <div class="tabs" id="tabs">
       <button class="tab on" data-tab="review"><span data-t="stw.tab.review">To review</span><span class="n" id="n-review"></span></button>
       <button class="tab" data-tab="flags"><span data-t="stw.tab.flags">Reports</span><span class="n" id="n-flags"></span></button>
@@ -345,6 +367,7 @@ onAuthStateChanged(auth, async user=>{
 
 /* ---- data ---------------------------------------------------------------- */
 async function load(){
+  lastLoad = Date.now();
   $("list").innerHTML = AFDCore.dotsHTML(true);
   try{
     // Every word card, the same read the dictionary's browse list makes. Contributed
@@ -371,8 +394,43 @@ const inReview = w => !isSeed(w) && !w.d.reviewedAt && !w.d.hiddenAt && !w.d.rem
 const inHidden = w => !!w.d.hiddenAt;
 const inAll    = w => !isSeed(w);
 const inSeeds  = w => isSeed(w) && !w.d.mergedInto;
-const FILTER = { review: inReview, hidden: inHidden, all: inAll, builtin: inSeeds };
-const EMPTY  = { review: "stw.empty.review", hidden: "stw.empty.hidden", all: "stw.empty.all", builtin: "stw.empty.builtin" };
+// What needs doing (12-15). Only words still in the dictionary count: not hidden,
+// removed or merged into another card.
+const live     = w => !w.d.hiddenAt && !w.d.removedAt && !w.d.mergedInto;
+const voiceN   = w => { const v = w.d.voices || {}; return (v.word || 0) + (v.context || 0) + (v.definition || 0); };
+const needAr    = w => live(w) && !String(w.d.glossAr || "").trim();
+const needSpell = w => live(w) && !!w.d.spellingCandidate;
+const needVoice = w => live(w) && voiceN(w) === 0;
+const FILTER = { review: inReview, hidden: inHidden, all: inAll, builtin: inSeeds,
+                 "todo-ar": needAr, "todo-spell": needSpell, "todo-voice": needVoice };
+const EMPTY  = { review: "stw.empty.review", hidden: "stw.empty.hidden", all: "stw.empty.all", builtin: "stw.empty.builtin",
+                 "todo-ar": "stw.todo.done", "todo-spell": "stw.todo.done", "todo-voice": "stw.todo.done" };
+// [view, icon, label, count]; reports and new words open their own tabs
+const TODO = [
+  ["todo-ar",    "🔤", "stw.todo.ar",     () => words.filter(needAr).length],
+  ["todo-spell", "✍️", "stw.todo.spell",  () => words.filter(needSpell).length],
+  ["todo-voice", "🎙️", "stw.todo.voice",  () => words.filter(needVoice).length],
+  ["flags",      "🚩", "stw.todo.flags",  () => (flagGroups || []).filter(g => g.open).length],
+  ["review",     "🆕", "stw.todo.review", () => words.filter(inReview).length],
+];
+function paintTodo(){
+  const box = $("todo"); box.innerHTML = "";
+  TODO.forEach(([view, ic, key, count]) => {
+    const n = count();
+    const b = document.createElement("button"); b.type = "button"; b.dataset.view = view;
+    b.className = "todo-item" + (n ? "" : " done") + (tab === view ? " on" : "");
+    b.innerHTML = `<span class="ic" aria-hidden="true">${ic}</span><span class="lbl">${H(key)}</span>` +
+      `<span class="cnt">${n ? esc(AFDTools.mode === "bridge" ? String(n) : n.toLocaleString("ar-EG")) : "✓"}</span>`;
+    b.onclick = () => { tab = view; paint(); $("tabs").scrollIntoView({ block:"start", behavior:"smooth" }); };
+    box.appendChild(b);
+  });
+}
+// Coming back from the dictionary (where the Arabic is added or a word recorded),
+// read again so what was just done ticks off. At most once every 20 seconds.
+let lastLoad = 0;
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible" && !$("panel").classList.contains("hidden") && Date.now() - lastLoad > 20000) load();
+});
 
 document.querySelectorAll("#tabs .tab").forEach(b=>{
   b.onclick = ()=>{ tab = b.dataset.tab; paint(); };
@@ -380,8 +438,10 @@ document.querySelectorAll("#tabs .tab").forEach(b=>{
 
 // The heading and its one-line lead follow the tab (12-15 polish).
 const TITLE = { review:"tools.nav.words", all:"tools.nav.words", hidden:"stw.title.hidden", builtin:"stw.title.builtin",
-                flags:"stw.tab.flags", coverage:"stw.tab.coverage", stats:"stw.tab.stats", inbox:"stw.tab.inbox" };
-const LEAD  = { review:"stw.lead.words", all:"stw.lead.words", builtin:"stw.lead.builtin" };
+                flags:"stw.tab.flags", coverage:"stw.tab.coverage", stats:"stw.tab.stats", inbox:"stw.tab.inbox",
+                "todo-ar":"stw.todo.ar", "todo-spell":"stw.todo.spell", "todo-voice":"stw.todo.voice" };
+const LEAD  = { review:"stw.lead.words", all:"stw.lead.words", builtin:"stw.lead.builtin",
+                "todo-ar":"stw.todo.lead.ar", "todo-spell":"stw.todo.lead.spell", "todo-voice":"stw.todo.lead.voice" };
 function paintHead(){
   const t = $("title"), l = $("lead");
   t.dataset.t = TITLE[tab] || "tools.nav.words"; t.innerHTML = H(t.dataset.t);
@@ -392,6 +452,7 @@ function paintHead(){
 function paint(){
   document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   paintHead();
+  paintTodo();
   $("n-review").textContent = words.filter(inReview).length;
   $("n-hidden").textContent = words.filter(inHidden).length;
   $("n-all").textContent    = words.filter(inAll).length;

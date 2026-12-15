@@ -942,6 +942,16 @@
   "A11.353": "screen:stw.lead.builtin",
   "A11.354": "screen:stw.title.builtin",
   "A11.355": "screen:stw.title.hidden",
-  "A11.356": "screen:tools.nav.warm"
+  "A11.356": "screen:tools.nav.warm",
+  "A11.357": "screen:stw.todo.title",
+  "A11.358": "screen:stw.todo.ar",
+  "A11.359": "screen:stw.todo.spell",
+  "A11.360": "screen:stw.todo.voice",
+  "A11.361": "screen:stw.todo.flags",
+  "A11.362": "screen:stw.todo.review",
+  "A11.363": "screen:stw.todo.done",
+  "A11.364": "screen:stw.todo.lead.ar",
+  "A11.365": "screen:stw.todo.lead.spell",
+  "A11.366": "screen:stw.todo.lead.voice"
  }
 }
