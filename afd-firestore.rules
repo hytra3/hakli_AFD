@@ -783,8 +783,14 @@ service cloud.firestore {
     //     steward's OWN voices only — never on voices they recorded by proxy.
     // The rule enforces the presence guarantee itself: no displayName may be
     // stored while obscure, so a name can't linger publicly after switching back.
+    //
+    // CONTRIBUTORS ONLY (2026-12-15): "known" means known to other signed-in
+    // contributors, not to the open web. A world-readable collection is a
+    // listable roster — anyone could download every known name and tie it, by
+    // uid, to speaker cards, recordings and word cards. Signed-out and anonymous
+    // visitors are refused, and the app falls back to the fauna avatar for them.
     match /afd_stewards/{uid} {
-      allow read: if true;
+      allow read: if notAnon();
       allow create, update: if notAnon()
         && request.auth.uid == uid
         && request.resource.data.visibility in ['obscure','known']

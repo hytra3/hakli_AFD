@@ -2,7 +2,7 @@
  * Contributor (steward) profile rules — Firestore emulator test suite
  * ============================================================================
  * Guards afd_stewards/{uid} — a steward's OWN opt-in public identity.
- * Public-readable; owner-only, non-anonymous write; delete closed. The rule
+ * Readable by signed-in contributors only (not the open web); owner-only, non-anonymous write; delete closed. The rule
  * enforces the presence model: a displayName may exist ONLY while "known", so
  * switching back to "obscure" cannot leave a name behind for others to read.
  *
@@ -74,8 +74,14 @@ describe("steward profile — read + delete", () => {
       await setDoc(stw(ctx.firestore(), "uSelf"), { visibility: "known", displayName: "Ali al-Shahri" });
     });
   });
-  it("the public can read a profile (a known name is meant to be seen)", async () => {
-    await assertSucceeds(getDoc(stw(asPublic(), "uSelf")));
+  it("another signed-in contributor can read a known profile", async () => {
+    await assertSucceeds(getDoc(stw(testEnv.authenticatedContext("uOther").firestore(), "uSelf")));
+  });
+  it("a signed-out visitor cannot read a profile (no public roster)", async () => {
+    await assertFails(getDoc(stw(asPublic(), "uSelf")));
+  });
+  it("an anonymous sign-in cannot read a profile either", async () => {
+    await assertFails(getDoc(stw(asAnon(), "uSelf")));
   });
   it("the profile doc cannot be deleted from the client", async () => {
     await assertFails(deleteDoc(stw(asSelf(), "uSelf")));

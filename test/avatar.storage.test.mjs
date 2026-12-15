@@ -2,11 +2,11 @@
  * Contributor-avatar storage rules — Storage emulator test suite
  * ============================================================================
  * Guards afd_avatars/{uid}/… — a steward's OWN opt-in "known" profile picture.
- * Public-readable, owner-only raster-image write (2 MB), mutable + deletable.
+ * Readable by signed-in contributors only, owner-only raster-image write (2 MB), mutable + deletable.
  *
  * "Obscure" is enforced by PRESENCE, not by a rule that inspects a visibility
  * flag: the app deletes the file when the steward chooses obscure, so there is
- * nothing left to fetch. These tests therefore assert a plain public read on a
+ * nothing left to fetch. These tests therefore assert a contributor read on a
  * present file, an owner-only write, and that switching back to obscure (delete)
  * and changing the picture (overwrite) both work for the owner alone.
  *
@@ -80,16 +80,19 @@ describe("avatar — write", () => {
   });
 });
 
-describe("avatar — read (public: a 'known' avatar is meant to be seen)", () => {
+describe("avatar — read (contributors only: 'known' is not the open web)", () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await uploadBytes(ref(ctx.storage(), P), IMG, asPng);
     });
   });
-  it("the public can read a present avatar", async () => {
-    await assertSucceeds(getBytes(ref(publik(), P)));
+  it("a signed-out visitor cannot read it", async () => {
+    await assertFails(getBytes(ref(publik(), P)));
   });
-  it("a stranger can read it too", async () => {
+  it("an anonymous sign-in cannot read it", async () => {
+    await assertFails(getBytes(ref(anon(), P)));
+  });
+  it("another signed-in contributor can read it", async () => {
     await assertSucceeds(getBytes(ref(stranger(), P)));
   });
 });

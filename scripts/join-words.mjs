@@ -29,7 +29,6 @@
  *  Env: AFD_PROJECT_ID (default afd-dev), AFD_BUCKET (default
  *  afd-dev.firebasestorage.app), AFD_STEWARD (who to stamp; default your gcloud account)
  */
-import { execSync } from "node:child_process";
 import { findWords, planJoin, applyJoin, undoJoin } from "./lib/join.mjs";
 
 const args = process.argv.slice(2);
@@ -37,8 +36,10 @@ const APPLY = args.includes("--apply"), UNDO = args.includes("--undo"), ALL = ar
 const words = args.filter(a => !a.startsWith("--"));
 const PROJECT_ID = process.env.AFD_PROJECT_ID || "afd-dev";
 const BUCKET = process.env.AFD_BUCKET || "afd-dev.firebasestorage.app";
-let by = process.env.AFD_STEWARD || "";
-if (!by) { try { by = execSync("gcloud config get-value account", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { by = "steward"; } }
+// `by` is stamped onto world-readable word cards (joinedBy) and voices
+// (joinedFrom.by), so it must never be an email or a name. Default "steward".
+let by = process.env.AFD_STEWARD || "steward";
+if (by.includes("@")) { console.error("AFD_STEWARD must not be an email — it is stored on public cards."); process.exit(1); }
 if ((!words.length && !ALL) || (UNDO && words.length !== 1) || (!UNDO && words.length > 2)) {
   console.log("Usage:\n  node scripts/join-words.mjs <word>                    list cards called that\n" +
               "  node scripts/join-words.mjs <extra> <keep> [--apply]   join\n" +
