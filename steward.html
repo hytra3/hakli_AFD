@@ -22,6 +22,11 @@
     • Remove emoji      → clears the entry's pic
   Voices stay their speakers' to withdraw; a steward can't do that from here.
 
+  Built-in (12-15, D-A): the seeded words get their own tab with Hide / Show
+  again (and the picture actions). They never wait for review. A hidden seed
+  leaves the dictionary list (index.html) and the recorder's word-by-word walk,
+  but stays in afd-words.js, so a speaker's withdrawal still reaches its takes.
+
   Reports (10-26): voices and words people reported (afd-flag.js). One report
   holds the thing out of sight; here the steward listens — to it and to any
   spoken reason — and decides:
@@ -201,7 +206,7 @@
     <div><h1 data-t="tools.nav.words">Contributed words</h1></div>
     <div class="who"><span id="who"></span> <a href="#" id="signout" class="small hidden" data-t="tools.signout">sign out</a></div>
   </div>
-  <div class="lead" data-t="stw.lead">Words people add from the “add a word” page. Look, listen, and take down what shouldn’t be there.</div>
+  <div class="lead" data-t="stw.lead">Words people add from the “add a word” page. Look, listen, and take down what shouldn’t be there. Built-in holds the starter words: hide one that has no word in Hakli.</div>
 
   <!-- sign in -->
   <div id="signin" class="card">
@@ -221,6 +226,7 @@
         <button class="tab" data-tab="flags"><span data-t="stw.tab.flags">Reports</span><span class="n" id="n-flags"></span></button>
         <button class="tab" data-tab="hidden"><span data-t="stw.tab.hidden">Hidden</span><span class="n" id="n-hidden"></span></button>
         <button class="tab" data-tab="all"><span data-t="stw.tab.all">All</span><span class="n" id="n-all"></span></button>
+        <button class="tab" data-tab="builtin"><span data-t="stw.tab.builtin">Built-in</span><span class="n" id="n-builtin"></span></button>
         <button class="tab" data-tab="coverage"><span data-t="stw.tab.coverage">Coverage</span><span class="n" id="n-coverage"></span></button>
         <button class="tab" data-tab="stats"><span data-t="stw.tab.stats">Stats</span></button>
         <button class="tab" data-tab="inbox"><span data-t="stw.tab.inbox">Inbox</span><span class="n" id="n-inbox"></span></button>
@@ -313,10 +319,14 @@ onAuthStateChanged(auth, async user=>{
 async function load(){
   $("list").innerHTML = AFDCore.dotsHTML(true);
   try{
-    // The same query the dictionary runs (no composite index needed); newest first here.
-    const snap = await getDocs(query(collection(db, "afd_entries"), where("source", "==", "user")));
+    // Every word card, the same read the dictionary's browse list makes. Contributed
+    // words come first, newest first; the built-in (seeded) ones follow A–Z, so a
+    // steward can hide a seed that turns out to be wrong (D-A, 12-15: "barber").
+    const snap = await getDocs(collection(db, "afd_entries"));
     words = snap.docs.map(s => ({ id: s.id, d: s.data() || {} }))
-                     .sort((a, b) => ms(b.d.createdAt) - ms(a.d.createdAt));
+                     .sort((a, b) => (isSeed(a) - isSeed(b)) || (isSeed(a)
+                       ? String(a.d.gloss || a.id).localeCompare(String(b.d.gloss || b.id))
+                       : ms(b.d.createdAt) - ms(a.d.createdAt)));
     try{ await loadFlags(); }catch(e){ console.warn("[steward] reports", e); flagGroups = []; }
     try{ await loadHelp(); }catch(e){ console.warn("[steward] inbox", e); helpMsgs = []; }
     paint();
@@ -326,10 +336,15 @@ async function load(){
 }
 $("refresh").onclick = e=>{ e.preventDefault(); say("msg", null); load(); };
 
-const inReview = w => !w.d.reviewedAt && !w.d.hiddenAt && !w.d.removedAt && !w.d.heldAt;   // a held one is under Reports
+// A built-in word is any card not added from add.html (source "user"): the seeds.
+// They never wait for review; they get their own tab, and Hidden shows both kinds.
+function isSeed(w){ return w.d.source !== "user"; }
+const inReview = w => !isSeed(w) && !w.d.reviewedAt && !w.d.hiddenAt && !w.d.removedAt && !w.d.heldAt;   // a held one is under Reports
 const inHidden = w => !!w.d.hiddenAt;
-const FILTER = { review: inReview, hidden: inHidden, all: () => true };
-const EMPTY  = { review: "stw.empty.review", hidden: "stw.empty.hidden", all: "stw.empty.all" };
+const inAll    = w => !isSeed(w);
+const inSeeds  = w => isSeed(w) && !w.d.mergedInto;
+const FILTER = { review: inReview, hidden: inHidden, all: inAll, builtin: inSeeds };
+const EMPTY  = { review: "stw.empty.review", hidden: "stw.empty.hidden", all: "stw.empty.all", builtin: "stw.empty.builtin" };
 
 document.querySelectorAll("#tabs .tab").forEach(b=>{
   b.onclick = ()=>{ tab = b.dataset.tab; paint(); };
@@ -339,7 +354,8 @@ function paint(){
   document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   $("n-review").textContent = words.filter(inReview).length;
   $("n-hidden").textContent = words.filter(inHidden).length;
-  $("n-all").textContent    = words.length;
+  $("n-all").textContent    = words.filter(inAll).length;
+  $("n-builtin").textContent = words.filter(inSeeds).length;
   $("n-flags").textContent  = (flagGroups || []).filter(g => g.open).length || "";
   $("n-inbox").textContent  = (helpMsgs || []).filter(m => !m.d.resolvedAt).length || "";
   if(tab === "flags"){ paintFlags(); return; }
@@ -1004,7 +1020,8 @@ function row(w){
   if(d.removedAt)        badges.push(`<span class="badge hid">${H("stw.badge.removed")} · ${esc(when(d.removedAt))}</span>`);
   else if(d.hiddenAt)    badges.push(`<span class="badge hid">${H("stw.badge.hidden")} · ${esc(when(d.hiddenAt))}</span>`);
   if(d.heldAt)           badges.push(`<span class="badge new">${H("stw.flag.held")} · ${esc(when(d.heldAt))}</span>`);   // reported: see Reports
-  if(!d.reviewedAt && !d.removedAt) badges.push(`<span class="badge new">${H("stw.badge.new")}</span>`);
+  if(isSeed(w))          {}   // a built-in word is never "new" and needs no review
+  else if(!d.reviewedAt && !d.removedAt) badges.push(`<span class="badge new">${H("stw.badge.new")}</span>`);
   else if(d.reviewedAt)  badges.push(`<span class="badge ok">${H("stw.badge.reviewed")} · ${esc(when(d.reviewedAt))}</span>`);
   (d.tags || []).forEach(t => badges.push(`<span class="badge">${esc(t)}</span>`));
 
@@ -1044,7 +1061,7 @@ function row(w){
   };
 
   if(!d.removedAt){
-    if(!d.reviewedAt && !d.hiddenAt) add("stw.act.fine", "primary", () => markReviewed(w));
+    if(!isSeed(w) && !d.reviewedAt && !d.hiddenAt) add("stw.act.fine", "primary", () => markReviewed(w));
     if(d.hiddenAt) add("stw.act.show", "", () => setHidden(w, false));
     else           add("stw.act.hide", "danger", () => setHidden(w, true));
   }
@@ -1095,7 +1112,7 @@ async function markReviewed(w){
 }
 // Acting on a word counts as having looked at it, so it also leaves the queue.
 async function alsoReviewed(w){
-  if(w.d.reviewedAt) return;
+  if(w.d.reviewedAt || isSeed(w)) return;
   try{ await markReviewed(w); }catch(e){ console.warn("[steward] reviewedAt", e); }
 }
 async function setHidden(w, hide){

@@ -909,6 +909,14 @@ if(CONFIGURED){
   // stewards read, deleted 90 days on by TTL; the nightly digest keeps day totals)
   AFDCore.eventSink(rec => addDoc(collection(db, "afd_events"),
     Object.assign({}, rec, { at: serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + 90*864e5) })));
+  // Built-in words a steward hid (steward.html → Built-in, 12-15) or joined into
+  // another card drop out of the word-by-word walk. One read, the same one the
+  // dictionary's browse list makes; until it answers, every word is walked.
+  window.AFDHiddenSeeds = new Set();
+  getDocs(collection(db, "afd_entries")).then(snap => snap.forEach(s => {
+    const d = s.data() || {};
+    if(d.source !== "user" && (d.hiddenAt || d.removedAt || d.mergedInto)) window.AFDHiddenSeeds.add(s.id);
+  })).catch(e => console.warn("[AFD] hidden built-in words", e));
 }else{
   // Not configured yet: recording and local saving still work fully.
   $("authNote").textContent =
@@ -1927,7 +1935,7 @@ function enterListenMode(){
 $("listenOnlyBtn").onclick=enterListenMode;
 $("listenOnlyBtn2").onclick=enterListenMode;
 
-$("nextWord").onclick=()=>{ idx=(idx+1)%WORDS.length; renderPrompt(); window.scrollTo(0,0); };
+$("nextWord").onclick=()=>{ idx=stepFrom(idx,1); renderPrompt(); window.scrollTo(0,0); };
 /* The arrows beside the word counter (recording mode): move without recording
    and without the "doesn't know this word" mark a skip leaves. Not mid-take,
    and not while a take waits for Keep / Record again (it would be lost). */
@@ -1943,13 +1951,24 @@ function paintWordNav(which){
   $("wordPrev").title=P; $("wordPrev").setAttribute("aria-label",P);
   $("wordNext").title=N; $("wordNext").setAttribute("aria-label",N);
 }
+// A built-in word a steward hid is skipped when stepping (the set comes from the
+// module script). A deep link to one still opens it: that was asked for by name.
+function isGoneSeed(i){
+  const h=window.AFDHiddenSeeds, w=WORDS[i];
+  return !!(h && h.size && w && !w._user && h.has(entryIdFor(w.id)));
+}
+function stepFrom(from,d){
+  let i=from;
+  for(let n=0;n<WORDS.length;n++){ i=(i+d+WORDS.length)%WORDS.length; if(!isGoneSeed(i)) return i; }
+  return (from+d+WORDS.length)%WORDS.length;
+}
 function stepWord(d){
   if(recording || !$("reviewCard").classList.contains("hidden")) return;
-  idx=(idx+d+WORDS.length)%WORDS.length; renderPrompt(); window.scrollTo(0,0);
+  idx=stepFrom(idx,d); renderPrompt(); window.scrollTo(0,0);
 }
 $("wordPrev").onclick=()=>stepWord(-1);
 $("wordNext").onclick=()=>stepWord(1);
-$("prevWord").onclick=()=>{ idx=(idx-1+WORDS.length)%WORDS.length; renderPrompt(); window.scrollTo(0,0); };
+$("prevWord").onclick=()=>{ idx=stepFrom(idx,-1); renderPrompt(); window.scrollTo(0,0); };
 
 /* ================= microphone ================= */
 $("startMic").onclick=openMic;
@@ -2968,7 +2987,7 @@ function clipRow(name, meta, key, isMine){
 
 $("compareNext").onclick=()=>{
   $("compareCard").classList.add("hidden");
-  if(listenOnly){ idx=(idx+1)%WORDS.length; renderPrompt(); window.scrollTo(0,0); }
+  if(listenOnly){ idx=stepFrom(idx,1); renderPrompt(); window.scrollTo(0,0); }
   else next();
 };
 
@@ -3105,8 +3124,10 @@ function saveSpeaker(){ return idbPut(META,speakerRecord()); }
 
 function next(){
   idx++;
+  while(idx<WORDS.length && isGoneSeed(idx)) idx++;
   if(idx>=WORDS.length){
     idx=0;
+    while(idx<WORDS.length-1 && isGoneSeed(idx)) idx++;
     AFDCore.notice("list.end", { mode:dispMode, kind:"ok", ms:10000 });
   }
   renderPrompt();
