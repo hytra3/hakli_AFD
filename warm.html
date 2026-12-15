@@ -64,11 +64,25 @@
   .state-h{font-size:17px; font-weight:600;}
   .count{font-variant-numeric:tabular-nums; font-size:13px; color:var(--muted);}
   .note{background:var(--warm-bg); color:var(--warm); border-radius:12px; padding:12px 14px; font-size:13px; margin-top:14px; line-height:1.5;}
-  .nav{font-size:13px; margin-top:16px;} .nav a{color:var(--accent);}
+  /* the top menu (12-15): the same boxed bar as the other steward pages */
+  .menu{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); font-size:13px; margin-bottom:16px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  .menu a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px; padding:6px 4px;
+    color:var(--ink); text-decoration:none; text-align:center; line-height:1.2}
+  .menu a + a{border-inline-start:1px solid var(--line)}
+  .menu a:hover{background:var(--accent-bg); color:var(--accent)}
+  .menu .ic{font-size:18px; line-height:1}
+  .menu small{font-size:11px; color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="menu" aria-label="menu">
+    <a href="index.html"><span class="ic" aria-hidden="true">📖</span><span lang="ar">القاموس</span><small>Dictionary</small></a>
+    <a href="steward.html"><span class="ic" aria-hidden="true">🗂️</span><span lang="ar">الكلمات المُضافة</span><small>Contributed words</small></a>
+    <a href="prompts/admin.html"><span class="ic" aria-hidden="true">🗓️</span><span lang="ar">نوافذ التسجيل</span><small>Prompt windows</small></a>
+    <a href="prompts/index.html"><span class="ic" aria-hidden="true">🗣️</span><span lang="ar">الإرشادات الصوتية</span><small>Voice prompts</small></a>
+  </nav>
   <div class="top">
     <h1>التسخين · Warm the matcher</h1>
     <div class="who"><span id="who"></span> <a id="signout" class="small hidden">خروج · Sign out</a></div>
@@ -103,7 +117,6 @@
     <div class="note">يبدأ البحث الأول بسرعة بمجرد التسخين. First search is instant once warm. It cools down by itself when the timer ends — safe to close this page.</div>
   </div>
 
-  <div class="nav"><a href="steward.html">← المشرف · Steward</a></div>
 </div>
 
 <script src="afd-instance.js?v=b1215d"></script>
