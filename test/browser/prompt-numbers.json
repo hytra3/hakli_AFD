@@ -953,6 +953,12 @@
   "A11.364": "screen:stw.todo.lead.ar",
   "A11.365": "screen:stw.todo.lead.spell",
   "A11.366": "screen:stw.todo.lead.voice",
-  "A11.367": "screen:stw.act.closekeep"
+  "A11.367": "screen:stw.act.closekeep",
+  "A11.368": "screen:stw.order.title",
+  "A11.369": "screen:stw.order.lead",
+  "A11.370": "screen:stw.order.up",
+  "A11.371": "screen:stw.order.down",
+  "A11.372": "screen:stw.order.saved",
+  "A11.373": "screen:stw.ledger.reorder"
  }
 }

@@ -385,6 +385,7 @@ async function publicVoices(recsCol, after){
 // listPlayable(entryId)            → the first page: public voices, newest first,
 //                                     then the signed-in viewer's own (incl. withdrawn)
 // listPlayable(entryId, { after }) → the next page of public voices only
+// listPlayable(entryId, { ids })   → just those voices (the steward's play order)
 // Either way the array carries .next: the cursor for "More voices", or null.
 async function listPlayable(entryId, opts){
   const after = (opts && opts.after) || null;
@@ -395,7 +396,16 @@ async function listPlayable(entryId, opts){
   if(!after) _offlineMiss.delete(entryId);
   const recsCol=collection(CFG.db,"afd_entries",entryId,"recordings");
   let docs=[], next=null;
-  try{
+  // { ids }: just these voices, by id — the ones a steward put first in the play
+  // order (12-16) that the newest-first page didn't reach. One read each; a voice
+  // this viewer may not hear (withdrawn, hidden) is refused by the rules and skipped.
+  const ids = (opts && Array.isArray(opts.ids)) ? opts.ids : null;
+  if(ids){
+    const got = await Promise.all(ids.map(id => getDoc(doc(recsCol, id)).catch(() => null)));
+    docs = got.filter(d => d && d.exists() && (d.data().allowPlayback === true
+                                               || (CFG.user() && d.data().uid === CFG.user().uid)));
+  }
+  else try{
     const [pub, mine] = await Promise.all([
       publicVoices(recsCol, after),
       // the signed-in viewer's own voices for this word — including withdrawn ones,
@@ -443,7 +453,7 @@ async function listPlayable(entryId, opts){
   out.next = next;
   // With signal: a voice kept on the phone that's no longer in this word's
   // public list (withdrawn, erased) — and isn't the viewer's own — goes.
-  if(!after && !_offlineMiss.has(entryId) && docs.length === out.length)
+  if(!after && !ids && !_offlineMiss.has(entryId) && docs.length === out.length)
     forgetGone(entryId, out.map(r => r.recordingId), !next);
   // Overlay contributor identity: a "known" steward's own (non-proxied) voices
   // get their photo, or a name monogram if they set no picture. Cache dedupes
@@ -1649,13 +1659,27 @@ async function entryCard(res, lead){
     const dotsT=setTimeout(()=>{ dots=document.createElement("div"); dots.className="ldots-row"; dots.setAttribute("role","status");
       dots.setAttribute("aria-label", AFDCore.t("tools.loading", CFG.mode())); dots.innerHTML=DOTS; detail.prepend(dots); }, 250);
     let recs;
-    try{ recs = await (playable || listPlayable(res.entryId)); }
+    // Play order (12-16): a steward may have put voices first in a slot. Any of
+    // those the newest-first page didn't reach are fetched by id, so the voice
+    // meant to play first is on the card even when it is an older one.
+    const order = (meta.voiceOrder && typeof meta.voiceOrder === "object") ? meta.voiceOrder : {};
+    const ordered = (list, slot) => AFDCore.byVoiceOrder(list, order[slot], r => r.recordingId);
+    try{
+      recs = await (playable || listPlayable(res.entryId));
+      const have = new Set(recs.map(r => r.recordingId));
+      const miss = [...new Set([].concat(order.word || [], order.context || [], order.say || []))]
+                     .filter(id => typeof id === "string" && !have.has(id)).slice(0, 12);
+      if(miss.length){
+        const extra = await listPlayable(res.entryId, { ids: miss });
+        const next = recs.next; recs = recs.concat(extra); recs.next = next;
+      }
+    }
     finally{ clearTimeout(dotsT); if(dots) dots.remove(); }
-    const wordRecs    = recs.filter(r => (r.type||"word")==="word");
-    const contextRecs = recs.filter(r => r.type==="context");
+    const wordRecs    = ordered(recs.filter(r => (r.type||"word")==="word"), "word");
+    const contextRecs = ordered(recs.filter(r => r.type==="context"), "context");
     // meaning + voice notes are one slot now (three slots, 11-10): a definition is
     // a kind of thing said about the word. Old definitions still show here.
-    const sayRecs     = recs.filter(r => r.type==="definition" || r.type==="note");
+    const sayRecs     = ordered(recs.filter(r => r.type==="definition" || r.type==="note"), "say");
     firstPlayable = (wordRecs[0]||recs[0])?.url || null;
     if(currentUrl==null) currentUrl = firstPlayable;
     applyBox(thumbEl, CFG.mode(), wordRecs.length?wordRecs:recs);   // now paint the sound-shape in sound tier
@@ -1713,9 +1737,9 @@ async function entryCard(res, lead){
           if(wasOpen(old)){ const ch = fresh.querySelector(".voices-chip"); if(ch) ch.click(); }
           old.replaceWith(fresh); return fresh;
         };
-        wordSlot = redraw(wordSlot, "slot.word", "word", allRecs.filter(r => (r.type||"word")==="word"), thumbEl, setUrl);
-        ctxSlot  = redraw(ctxSlot, "slot.sentence", "context", allRecs.filter(r => r.type==="context"), null, ()=>{});
-        saySlot  = redraw(saySlot, "slot.say", "say", allRecs.filter(r => r.type==="definition" || r.type==="note"), null, ()=>{});
+        wordSlot = redraw(wordSlot, "slot.word", "word", ordered(allRecs.filter(r => (r.type||"word")==="word"), "word"), thumbEl, setUrl);
+        ctxSlot  = redraw(ctxSlot, "slot.sentence", "context", ordered(allRecs.filter(r => r.type==="context"), "context"), null, ()=>{});
+        saySlot  = redraw(saySlot, "slot.say", "say", ordered(allRecs.filter(r => r.type==="definition" || r.type==="note"), "say"), null, ()=>{});
         if(cursor) paintMore(); else more.remove();
       });
       detail.appendChild(more);
