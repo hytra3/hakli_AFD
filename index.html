@@ -576,7 +576,11 @@ let currentUser = null;   // shared per-origin session — a speaker who signed 
 // this, not on mere presence of a session — otherwise we skip the Google
 // sign-in and walk straight into a permission-denied.
 const isRealUser = () => !!currentUser && !currentUser.isAnonymous;
-initCard({ db, store, recorderUrl: RECORDER_URL, mode:()=>displayMode, user:()=>currentUser, banner });
+// The card sees named accounts only. The anonymous key the Voice prompts page
+// signs in with is shared per origin, so it can be the session here too; passed
+// on, the card asked for "this viewer's own voices" with it, the rules refused
+// that query, and every word read "none yet" (12-16).
+initCard({ db, store, recorderUrl: RECORDER_URL, mode:()=>displayMode, user:()=> isRealUser() ? currentUser : null, banner });
 
 const $ = id => document.getElementById(id);
 const allBtn = $("allBtn");

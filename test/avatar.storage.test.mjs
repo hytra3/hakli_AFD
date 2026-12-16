@@ -26,7 +26,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { ref, uploadBytes, getBytes, deleteObject } from "firebase/storage";
+import { ref, uploadBytes, getBytes, deleteObject, listAll } from "firebase/storage";
 
 let testEnv;
 
@@ -80,17 +80,20 @@ describe("avatar — write", () => {
   });
 });
 
-describe("avatar — read (contributors only: 'known' is not the open web)", () => {
+describe("avatar — read (a face is public; the folder can't be listed signed out)", () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await uploadBytes(ref(ctx.storage(), P), IMG, asPng);
     });
   });
-  it("a signed-out visitor cannot read it", async () => {
-    await assertFails(getBytes(ref(publik(), P)));
+  it("a signed-out visitor can fetch it by uid", async () => {
+    await assertSucceeds(getBytes(ref(publik(), P)));
   });
-  it("an anonymous sign-in cannot read it", async () => {
-    await assertFails(getBytes(ref(anon(), P)));
+  it("an anonymous sign-in can fetch it by uid", async () => {
+    await assertSucceeds(getBytes(ref(anon(), P)));
+  });
+  it("a signed-out visitor cannot list the avatars folder", async () => {
+    await assertFails(listAll(ref(publik(), "afd_avatars/uOwner")));
   });
   it("another signed-in contributor can read it", async () => {
     await assertSucceeds(getBytes(ref(stranger(), P)));
