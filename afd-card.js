@@ -206,12 +206,15 @@ async function loadCounts(entryId){
 // voices. Obscure stewards, and any voice recorded by proxy (viaAgent), keep
 // the deterministic fauna avatar — a known steward never reveals the elders
 // they recorded. Names need sign-in; photos are public. Cached per owner.
-const _stewardCache = new Map();   // uid -> Promise<{ known, displayName, avatarUrl } | null>
+const _stewardCache = new Map();   // (in|out)|uid -> Promise<{ known, displayName, avatarUrl } | null>
 function stewardProfile(uid){
   if(!uid || !CFG.db) return Promise.resolve(null);
   // Cache the in-flight lookup, not just the answer, so voices loading in
   // parallel share one read per contributor.
-  if(!_stewardCache.has(uid)) _stewardCache.set(uid, (async ()=>{
+  // Keyed by sign-in state too: a card painted before sign-in resolves must not
+  // pin the signed-out answer (photo only, no name) for the rest of the visit.
+  const key = (CFG.user() ? "in|" : "out|") + uid;
+  if(!_stewardCache.has(key)) _stewardCache.set(key, (async ()=>{
     let prof = null;
     // Signed out (or on an anonymous key) the profile — and so the name — is
     // refused (2026-12-15), but a known steward's photo is public (12-16: Marty
@@ -236,7 +239,7 @@ function stewardProfile(uid){
     }catch(_){}
     return prof;
   })());
-  return _stewardCache.get(uid);
+  return _stewardCache.get(key);
 }
 // ---- speaker's town (opt-in public, tier 3 of origin visibility) ----------
 // Shown under a voice only when its speaker chose it (grant.publicOrigin); the
