@@ -83,6 +83,18 @@ await scenario("the steward moves a voice up, and it is saved as the play order"
   ok("every voice is still there", recsSame === 16, String(recsSame));
   const msg = await page.evaluate(()=> document.getElementById("msg").textContent);
   ok("says the order was saved", /Order saved/.test(msg), msg);
+  const inline = await page.evaluate(()=> document.querySelector(".vorder-msg").textContent);
+  ok("and says it right beside the arrows too", /Order saved/.test(inline), inline);
+  // a refused save (rules not deployed, or not a steward) puts the order back and says so beside the arrows
+  await page.evaluate(()=> { globalThis.__FS_DENY_UPDATE = true; });
+  const before = await page.evaluate(()=> [...document.querySelectorAll('.vslot[data-slot="word"] .vwrap')].map(w => w.querySelector(".btn").title));
+  await page.evaluate(()=> document.querySelectorAll('.vslot[data-slot="word"] .vwrap')[1].querySelector(".mvo").click());
+  await page.waitForTimeout(400);
+  const after = await page.evaluate(()=> ({ order:[...document.querySelectorAll('.vslot[data-slot="word"] .vwrap')].map(w => w.querySelector(".btn").title),
+    msg: document.querySelector(".vorder-msg").textContent, bad: document.querySelector(".vorder-msg").classList.contains("bad") }));
+  ok("a refused save puts the order back and says so beside the arrows",
+     JSON.stringify(after.order) === JSON.stringify(before) && after.bad && /Not saved/.test(after.msg), JSON.stringify(after));
+  await page.evaluate(()=> { globalThis.__FS_DENY_UPDATE = false; });
   const ledger = await page.evaluate(()=> Object.entries(globalThis.__FS).filter(([k]) => k.includes("/ledger/")).map(([, v]) => v.type));
   ok("a ledger line records it", ledger.includes("reorder"), JSON.stringify(ledger));
   if(SHOTS) await page.screenshot({ path: SHOTS + "/voice-order-steward.png", fullPage:true });

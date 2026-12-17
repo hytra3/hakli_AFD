@@ -256,6 +256,8 @@
   .vslot{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
   .vslot-h{flex:1 1 100%; font-weight:700; letter-spacing:.02em; font-size:11px}
   .vorder-lead{font-size:12px}
+  .vorder-msg{font-size:13px; font-weight:600; color:var(--accent); min-height:1em}
+  .vorder-msg.bad{color:#b3261e}
   .voices .btn.mvo{padding:5px 8px; min-width:32px}
   .vwrap.first > .btn:first-child{border-color:var(--accent); font-weight:700}
   .voices .btn.mv{padding:5px 9px; font-weight:700; color:var(--accent); border-color:var(--accent)}
@@ -1325,12 +1327,18 @@ async function voices(btn, entryId){
     if(SLOTS.some(([k]) => lists[k].length > 1))
       box.insertAdjacentHTML("beforeend", `<div class="vorder-lead"><b>${H("stw.order.title")}</b> · ${H("stw.order.lead")}</div>`);
     const mounts = {};
+    // the save's outcome, said right here beside the arrows as well as at the top
+    // of the page (out of sight once you've scrolled down to a word)
+    const status = document.createElement("div"); status.className = "vorder-msg"; status.setAttribute("role", "status");
+    const note = (key, vars) => { say("msg", key, vars); status.textContent = key ? T(key, vars) : "";
+      status.classList.toggle("bad", key !== "stw.order.saved" && key !== "tools.saving"); };
     SLOTS.forEach(([k, label]) => {
       if(!lists[k].length) return;
       const g = document.createElement("div"); g.className = "vslot"; g.dataset.slot = k;
       box.appendChild(g); mounts[k] = g;
       paintSlot(k, label);
     });
+    box.appendChild(status);
     function drop(r){
       for(const k in lists){ const i = lists[k].indexOf(r); if(i >= 0){ lists[k].splice(i, 1); paintSlot(k); } }
     }
@@ -1340,7 +1348,7 @@ async function voices(btn, entryId){
       [list[i], list[j]] = [list[j], list[i]];
       paintSlot(k);
       mounts[k].querySelectorAll("button").forEach(x => x.disabled = true);
-      say("msg", "tools.saving");
+      note("tools.saving");
       // only this slot changes; the other slots keep whatever order they had
       const next = Object.assign({}, saved, { [k]: list.map(r => r.recordingId || r._id) });
       try{
@@ -1348,11 +1356,11 @@ async function voices(btn, entryId){
           { voiceOrder: next, voiceOrderBy: auth.currentUser.uid, voiceOrderAt: serverTimestamp() });
         Object.assign(saved, next); if(w) w.d.voiceOrder = Object.assign({}, next);
         try{ await addLedger(entryId, { type: "reorder", note: k }); }catch(_){}
-        say("msg", "stw.order.saved");
+        note("stw.order.saved");
       }catch(e){
         [list[i], list[j]] = [list[j], list[i]];   // put it back as it was
         console.warn("[steward] order", e);
-        say("msg", notAllowed(e) ? "tools.notallowed" : "tools.err.save", { code: code(e) });
+        note(notAllowed(e) ? "stw.order.refused" : "tools.err.save", { code: code(e) });
       }
       paintSlot(k);
     }
