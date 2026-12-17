@@ -70,10 +70,20 @@ await scenario("an open card lists every spelling, attributed, none ranked", asy
   await page.waitForSelector(".slot-spell .spell-row", { timeout:10000 }); await page.waitForTimeout(400);
   const rows = await page.evaluate(()=> [...document.querySelectorAll(".slot-spell .spell-row")].map(r => ({
     text: r.querySelector(".spell-text").textContent, by: r.querySelector(".spell-by").textContent })));
-  ok("oldest first; a known contributor is named; the hidden one is left out",
-     rows.length === 2 && rows[0].text === "شُوم" && rows[0].by === "written by Salim" && rows[1].text === "شوم" && rows[1].by === "",
+  // names are for signed-in contributors only (2026-12-15), so signed out none shows
+  ok("oldest first; no contributor named signed out; the hidden one is left out",
+     rows.length === 2 && rows[0].text === "شُوم" && rows[0].by === "" && rows[1].text === "شوم" && rows[1].by === "",
      JSON.stringify(rows));
   ok("signed out: no way to write one here", await page.evaluate(()=> !document.querySelector(".slot-spell .spell-tools .wt-btn")));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
+await scenario("signed in, a known contributor's spelling is named", async ()=>{
+  const { page, state } = await newPage(browser, srv.url, { fs:FS, user:ANNA, init:mode("bridge") });
+  await page.goto(srv.url + "/index.html#ent_sun");
+  await page.waitForSelector(".slot-spell .spell-row", { timeout:10000 }); await page.waitForTimeout(400);
+  const rows = await page.evaluate(()=> [...document.querySelectorAll(".slot-spell .spell-row")].map(r => r.querySelector(".spell-by").textContent));
+  ok("Salim is named; the unknown writer isn't", rows[0] === "written by Salim" && rows[1] === "", JSON.stringify(rows));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 

@@ -205,14 +205,26 @@ async function loadCounts(entryId){
 // A steward who chose "known" shows their name + (optional) photo on their OWN
 // voices. Obscure stewards, and any voice recorded by proxy (viaAgent), keep
 // the deterministic fauna avatar — a known steward never reveals the elders
-// they recorded. Public reads (afd_stewards + afd_avatars), cached per owner.
-const _stewardCache = new Map();   // uid -> Promise<{ known, displayName, avatarUrl } | null>
+// they recorded. Names need sign-in; photos are public. Cached per owner.
+const _stewardCache = new Map();   // (in|out)|uid -> Promise<{ known, displayName, avatarUrl } | null>
 function stewardProfile(uid){
   if(!uid || !CFG.db) return Promise.resolve(null);
   // Cache the in-flight lookup, not just the answer, so voices loading in
   // parallel share one read per contributor.
-  if(!_stewardCache.has(uid)) _stewardCache.set(uid, (async ()=>{
+  // Keyed by sign-in state too: a card painted before sign-in resolves must not
+  // pin the signed-out answer (photo only, no name) for the rest of the visit.
+  const key = (CFG.user() ? "in|" : "out|") + uid;
+  if(!_stewardCache.has(key)) _stewardCache.set(key, (async ()=>{
     let prof = null;
+    // Signed out (or on an anonymous key) the profile — and so the name — is
+    // refused (2026-12-15), but a known steward's photo is public (12-16: Marty
+    // wants visitors to see faces, not names). Only known stewards keep a photo
+    // file (switching to obscure deletes it), so its presence is the answer.
+    if(!CFG.user()){
+      try{ prof = { known:true, displayName:"", avatarUrl: await getDownloadURL(ref(CFG.store,"afd_avatars/"+uid+"/avatar")) }; }
+      catch(_){ prof = null; }
+      return prof;
+    }
     try{
       const sn = await getDoc(doc(CFG.db,"afd_stewards",uid));
       if(sn.exists()){
@@ -227,7 +239,7 @@ function stewardProfile(uid){
     }catch(_){}
     return prof;
   })());
-  return _stewardCache.get(uid);
+  return _stewardCache.get(key);
 }
 // ---- speaker's town (opt-in public, tier 3 of origin visibility) ----------
 // Shown under a voice only when its speaker chose it (grant.publicOrigin); the
@@ -401,8 +413,12 @@ async function listPlayable(entryId, opts){
       // the signed-in viewer's own voices for this word — including withdrawn ones,
       // so they can restore. Dev + deployed rules both let an author read their own.
       // First page only: a later page is more of everyone else's.
-      (CFG.user() && !after) ? getDocs(query(recsCol, where("uid","==",CFG.user().uid), limit(12)))
-                             : Promise.resolve({ docs: [] })
+      // Its failure must never cost the public list: a refused "mine" query (an
+      // anonymous key, 12-16) used to empty the whole card.
+      (CFG.user() && !CFG.user().isAnonymous && !after)
+        ? getDocs(query(recsCol, where("uid","==",CFG.user().uid), limit(12)))
+            .catch(e => { if(isNetErr(e)) throw e; console.warn("[AFD] voices: own takes", e); return { docs: [] }; })
+        : Promise.resolve({ docs: [] })
     ]);
     next = pub.next;
     const seen=new Set();

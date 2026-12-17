@@ -163,15 +163,18 @@ service firebase.storage {
     // profile simply has no avatar to fetch. That keeps the read a plain public
     // read (no per-fetch Firestore lookup) and is sufficient here because this is
     // the person's own face and their own visibility choice — not a proxied elder.
-    //   • read by signed-in (non-anonymous) contributors only — "known" means
-    //     known to other contributors, not to the open web (2026-12-15; mirrors
-    //     the afd_stewards read rule),
+    //   • anyone may fetch a picture by its uid (2026-12-16: Marty wants
+    //     signed-out visitors to see the face on a voice, just not the name —
+    //     names stay in afd_stewards, signed-in only). LISTING the folder needs
+    //     a signed-in (non-anonymous) contributor, so the open web can't pull a
+    //     roster of every face,
     //   • owner-only, NON-anonymous write; raster image only, 2 MB cap,
     //   • MUTABLE (change your picture) and deletable (switch back to obscure).
     // resource==null on write is a delete; otherwise it is a create/overwrite and
     // the new bytes are size- and type-checked.
     match /afd_avatars/{uid}/{fileName} {
-      allow read: if request.auth != null
+      allow get: if true;
+      allow list: if request.auth != null
                   && request.auth.token.firebase.sign_in_provider != 'anonymous';
       allow write: if request.auth != null
                    && request.auth.token.firebase.sign_in_provider != 'anonymous'

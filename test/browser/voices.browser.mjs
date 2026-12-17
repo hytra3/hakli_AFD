@@ -95,5 +95,48 @@ await scenario("Help shows the saved voices and removes them", async ()=>{
   await ctx.close();
 });
 
+// 12-16: the Voice prompts page signs in with an anonymous key, shared per
+// origin, so a visitor can reach the dictionary "signed out" but holding it.
+// The live rules refuse an anonymous key's "my own takes" query; that refusal
+// used to empty the whole card, so every word read "none yet".
+await scenario("an anonymous key (from Voice prompts) still hears every public voice", async ()=>{
+  const { page, ctx, state } = await newPage(browser, srv.url, { fs:FS(), user:{ uid:"uAnon", isAnonymous:true }, init:()=>{
+    try{ localStorage.setItem("afd_display_mode","bridge"); }catch(_){ }
+    globalThis.__URLS = { "afd/uA/r1.webm": location.origin + "/test/browser/fixtures/voice.wav",
+                          "afd/uA/r2.webm": location.origin + "/test/browser/fixtures/voice.wav?2" };
+    // as the rules do: an anonymous key may not list recordings by uid
+    globalThis.__FS_DENY = (q)=> (q.cons||[]).some(c => c.k==="where" && c.f==="uid"); } });
+  await page.goto(srv.url + "/index.html#ent_sun");
+  await page.waitForSelector(".card.open .slot-word", { timeout:10000 }); await page.waitForTimeout(600);
+  const r = await page.evaluate(()=>({
+    word: !document.querySelector(".card.open .slot-word .slot-empty") || document.querySelector(".card.open .slot-word .slot-empty").hidden,
+    sentence: !document.querySelector(".card.open .slot-context .slot-empty") || document.querySelector(".card.open .slot-context .slot-empty").hidden }));
+  await shot(page, "voices-anon-key");
+  ok("the word and sentence slots show their voices, not 'none yet'", r.word && r.sentence, JSON.stringify(r));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+  await ctx.close();
+});
+
+// 12-16: signed out, a known steward's own voice wears their photo — but never
+// their name, which stays behind sign-in (afd_stewards).
+await scenario("signed out: a known steward's photo shows on their voice, their name doesn't", async ()=>{
+  const fs = FS(); fs["afd_stewards/uA"] = { visibility:"known", displayName:"Secret Name", hasAvatar:true };
+  const { page, ctx, state } = await newPage(browser, srv.url, { fs, init:()=>{
+    try{ localStorage.setItem("afd_display_mode","bridge"); }catch(_){ }
+    globalThis.__URLS = { "afd/uA/r1.webm": location.origin + "/test/browser/fixtures/voice.wav",
+                          "afd/uA/r2.webm": location.origin + "/test/browser/fixtures/voice.wav?2",
+                          "afd_avatars/uA/avatar": location.origin + "/favicon-48.png" }; } });
+  await page.goto(srv.url + "/index.html#ent_sun");
+  await page.waitForSelector(".card.open .slot-word", { timeout:10000 }); await page.waitForTimeout(800);
+  const r = await page.evaluate(()=>({
+    photo: !!document.querySelector('.card.open img[src$="/favicon-48.png"]'),
+    named: document.querySelector(".card.open").innerHTML.includes("Secret Name"),
+    stewardRead: (globalThis.__FSLOG||[]).some(l => l.startsWith("get afd_stewards/")) }));
+  await shot(page, "voices-signed-out-photo");
+  ok("the photo shows; the name and the profile read don't", r.photo && !r.named && !r.stewardRead, JSON.stringify(r));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+  await ctx.close();
+});
+
 await browser.close(); srv.close();
 finish();

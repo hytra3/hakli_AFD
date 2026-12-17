@@ -83,6 +83,8 @@ function snap(ref){ const d = FS[ref.path]; return { id:ref.id, ref, exists:()=>
 function revive(k, v){ return (v && typeof v==="object" && "__ts" in v) ? { toMillis:()=>v.__ts, toDate:()=>new Date(v.__ts), seconds:Math.floor(v.__ts/1000) } : v; }
 export async function getDoc(ref){ LOG.push("get "+ref.path); if(globalThis.__FS_FAIL){ const e=new Error("unavailable"); e.code="unavailable"; throw e; } return snap(ref); }
 export async function getDocs(q){ const pre = q.__p.join("/") + "/"; LOG.push("list "+pre); if(globalThis.__FS_DELAY) await new Promise(r=>setTimeout(r, globalThis.__FS_DELAY)); if(globalThis.__FS_FAIL){ const e=new Error("unavailable"); e.code="unavailable"; throw e; }
+  // a test can play "the rules refuse this query" (__FS_DENY(q) → true)
+  if(globalThis.__FS_DENY && globalThis.__FS_DENY(q)){ const e=new Error("Missing or insufficient permissions."); e.code="permission-denied"; throw e; }
   let docs = (q.__group
     ? Object.keys(FS).filter(k=>{ const s=k.split("/"); return s.length%2===0 && s[s.length-2]===q.__group; })
     : Object.keys(FS).filter(k=>k.startsWith(pre) && !k.slice(pre.length).includes("/"))).map(k=>snap(doc({}, ...k.split("/"))));
