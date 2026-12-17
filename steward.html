@@ -251,6 +251,13 @@
     display:inline-flex; align-items:center; justify-content:center; font-size:20px; color:var(--muted); flex:0 0 auto}
   .jface img{width:100%; height:100%; object-fit:cover; display:block}
   .vwrap{display:inline-flex; align-items:center; gap:2px}
+  /* play order (12-16): the voices grouped by slot, top plays first */
+  .voices.open{flex:1 1 100%; flex-direction:column; align-items:stretch; gap:8px}
+  .vslot{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+  .vslot-h{flex:1 1 100%; font-weight:700; letter-spacing:.02em; font-size:11px}
+  .vorder-lead{font-size:12px}
+  .voices .btn.mvo{padding:5px 8px; min-width:32px}
+  .vwrap.first > .btn:first-child{border-color:var(--accent); font-weight:700}
   .voices .btn.mv{padding:5px 9px; font-weight:700; color:var(--accent); border-color:var(--accent)}
   .voices .btn.cite{padding:5px 9px}
   .voices .btn.cite.is-on{color:var(--accent); border-color:var(--accent); font-weight:700}
@@ -1233,6 +1240,7 @@ async function ledgerRows(entryId){
               : e.type === "uncite"    ? H("stw.ledger.uncite")
               : e.type === "promotespell" ? H("stw.ledger.promotespell")
               : e.type === "dismisscand"  ? H("stw.ledger.dismisscand")
+              : e.type === "reorder"      ? H("stw.ledger.reorder")
               : esc(e.type);
     return `<div class="st-err" dir="ltr">${esc(when(e.at))} — ${lbl}</div>`;
   }).join("");
@@ -1299,15 +1307,69 @@ async function voices(btn, entryId){
   try{
     const snap = await getDocs(query(collection(db, "afd_entries", entryId, "recordings"),
                                      where("allowPlayback", "==", true)));
+    // newest first, as the card shows them when no play order is set
     const recs = snap.docs.map(s => Object.assign({ _id: s.id }, s.data() || {})).filter(r => r.storagePath)
-                     .sort((a, b) => ms(a.recordedAt) - ms(b.recordedAt));
+                     .sort((a, b) => ms(b.uploadedAt || b.recordedAt) - ms(a.uploadedAt || a.recordedAt));
     btn.remove();
     if(!recs.length){ box.insertAdjacentHTML("beforeend", "<span>" + H("stw.voices.none") + "</span>"); return; }
-    recs.forEach((r, i)=>{
+    // Play order (12-16): the voices grouped by the card's three slots, in the
+    // order the card plays them (the entry's voiceOrder first, then the rest).
+    // ▲ ▼ move one voice; each move is saved at once. Order only: nothing is
+    // deleted, ranked or hidden, and a contributor never sees these controls.
+    const w = words.find(x => x.id === entryId);
+    const saved = (w && w.d.voiceOrder && typeof w.d.voiceOrder === "object") ? w.d.voiceOrder : {};
+    const SLOTS = [["word", "slot.word"], ["context", "slot.sentence"], ["say", "slot.say"]];
+    const lists = {};
+    SLOTS.forEach(([k]) => { lists[k] = AFDCore.byVoiceOrder(recs.filter(r => AFDCore.voiceSlot(r.type || r.phase) === k), saved[k], r => r.recordingId || r._id); });
+    box.classList.add("open");
+    if(SLOTS.some(([k]) => lists[k].length > 1))
+      box.insertAdjacentHTML("beforeend", `<div class="vorder-lead"><b>${H("stw.order.title")}</b> · ${H("stw.order.lead")}</div>`);
+    const mounts = {};
+    SLOTS.forEach(([k, label]) => {
+      if(!lists[k].length) return;
+      const g = document.createElement("div"); g.className = "vslot"; g.dataset.slot = k;
+      box.appendChild(g); mounts[k] = g;
+      paintSlot(k, label);
+    });
+    function drop(r){
+      for(const k in lists){ const i = lists[k].indexOf(r); if(i >= 0){ lists[k].splice(i, 1); paintSlot(k); } }
+    }
+    async function move(k, i, dir){
+      const list = lists[k], j = i + dir;
+      if(j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      paintSlot(k);
+      mounts[k].querySelectorAll("button").forEach(x => x.disabled = true);
+      say("msg", "tools.saving");
+      // only this slot changes; the other slots keep whatever order they had
+      const next = Object.assign({}, saved, { [k]: list.map(r => r.recordingId || r._id) });
+      try{
+        await updateDoc(doc(db, "afd_entries", entryId),
+          { voiceOrder: next, voiceOrderBy: auth.currentUser.uid, voiceOrderAt: serverTimestamp() });
+        Object.assign(saved, next); if(w) w.d.voiceOrder = Object.assign({}, next);
+        try{ await addLedger(entryId, { type: "reorder", note: k }); }catch(_){}
+        say("msg", "stw.order.saved");
+      }catch(e){
+        [list[i], list[j]] = [list[j], list[i]];   // put it back as it was
+        console.warn("[steward] order", e);
+        say("msg", notAllowed(e) ? "tools.notallowed" : "tools.err.save", { code: code(e) });
+      }
+      paintSlot(k);
+    }
+    function paintSlot(k, label){
+      const g = mounts[k]; if(!g) return;
+      label = label || SLOTS.find(([s]) => s === k)[1];
+      const list = lists[k];
+      g.innerHTML = `<div class="vslot-h">${H(label)}</div>`;
+      if(!list.length){ g.remove(); delete mounts[k]; return; }
+      list.forEach((r, i) => g.appendChild(voiceWrap(r, i, list, k)));
+    }
+    function voiceWrap(r, i, list, k){
       const wrap = document.createElement("span"); wrap.className = "vwrap";
       const b = document.createElement("button"); b.className = "btn";
       const kind = { word:"stw.voice.word", context:"stw.voice.context", definition:"stw.voice.definition", note:"stw.voice.note" }[r.type];
       b.textContent = "▶ " + (kind ? T(kind) : (r.type || "voice")) + " " + (i + 1);
+      if(i === 0 && list.length > 1) wrap.classList.add("first");
       b.title = (r.speakerId || "") + (r.recordedAt ? " · " + when(r.recordedAt) : "");
       b.onclick = async ()=>{
         try{
@@ -1326,7 +1388,7 @@ async function voices(btn, entryId){
         const toId = to.trim(); if(!toId || toId === entryId) return;
         if(!confirm(T("stw.refile.confirm", { to: toId }))) return;
         mv.disabled = b.disabled = true; say("msg", "tools.saving");
-        try{ await refileVoice(entryId, recId, toId, r); say("msg", "stw.refile.done"); wrap.remove(); }
+        try{ await refileVoice(entryId, recId, toId, r); say("msg", "stw.refile.done"); drop(r); }
         catch(e){ mv.disabled = b.disabled = false; console.warn("[steward] refile", e); say("msg", notAllowed(e) ? "tools.notallowed" : "tools.err.save", { code: code(e) }); }
       };
       wrap.appendChild(mv);
@@ -1356,8 +1418,17 @@ async function voices(btn, entryId){
         };
         wrap.appendChild(cb);
       }
-      box.appendChild(wrap);
-    });
+      if(list.length > 1){
+        const up = document.createElement("button"); up.className = "btn mvo"; up.textContent = "▲";
+        up.title = T("stw.order.up"); up.setAttribute("aria-label", T("stw.order.up"));
+        up.disabled = i === 0; up.onclick = () => move(k, i, -1);
+        const dn = document.createElement("button"); dn.className = "btn mvo"; dn.textContent = "▼";
+        dn.title = T("stw.order.down"); dn.setAttribute("aria-label", T("stw.order.down"));
+        dn.disabled = i === list.length - 1; dn.onclick = () => move(k, i, 1);
+        wrap.appendChild(up); wrap.appendChild(dn);
+      }
+      return wrap;
+    }
   }catch(e){
     btn.disabled = false; btn.innerHTML = H("stw.voices");
     say("msg", "stw.err.voices", { code: code(e) });

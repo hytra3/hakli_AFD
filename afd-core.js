@@ -1296,7 +1296,15 @@ window.AFDCore = (function(){
     "stw.todo.lead.spell":     { en:"A spelling was suggested for these words. Make it the word, or dismiss it.", ar:"اقتُرحت كتابة لهذه الكلمات. اجعلها الكلمة أو تجاهلها." },
     "stw.todo.lead.voice":     { en:"Nobody has recorded these words yet. Open one to record it.", ar:"لم يسجّل أحد هذه الكلمات بعد. افتح كلمة لتسجّلها." },
     // a report on a built-in word that is already hidden (12-15). Appended last; ar PROVISIONAL.
-    "stw.act.closekeep":       { en:"Close report (stays hidden)", ar:"أغلِق البلاغ (تبقى مخفيّة)" }
+    "stw.act.closekeep":       { en:"Close report (stays hidden)", ar:"أغلِق البلاغ (تبقى مخفيّة)" },
+    // steward play order (12-16): which voice plays first in each slot of a card.
+    // Appended last so review numbers don't shift. ar PROVISIONAL — pending review.
+    "stw.order.title":         { en:"Play order", ar:"ترتيب التشغيل" },
+    "stw.order.lead":          { en:"The voice at the top plays first on the card. This only changes the order: every voice stays.", ar:"الصوت في الأعلى يُشغَّل أولًا في البطاقة. هذا يغيّر الترتيب فقط: تبقى كل الأصوات." },
+    "stw.order.up":            { en:"Move up", ar:"حرّك للأعلى" },
+    "stw.order.down":          { en:"Move down", ar:"حرّك للأسفل" },
+    "stw.order.saved":         { en:"Order saved. The top voice plays first.", ar:"حُفِظ الترتيب. الصوت في الأعلى يُشغَّل أولًا." },
+    "stw.ledger.reorder":      { en:"play order changed", ar:"تغيّر ترتيب التشغيل" }
   };
   function t(key, mode){
     const s = STRINGS[key];
@@ -2039,6 +2047,20 @@ window.AFDCore = (function(){
      then whatever `opts.load()` resolves to (an HTML string — the rows, or an
      empty-state line); a second click collapses it. `opts.onError(err)` supplies
      the failure line, since each page words its own errors. */
+  /* Play order (12-16): a steward may say which voice plays first in each of a
+     card's three slots (entry.voiceOrder = { word, context, say }: lists of
+     recording ids). A display preference only: listed voices come first, in
+     that order; every other voice follows in the order it already had. Never
+     drops a voice. `idOf` reads a voice's recording id. */
+  const VOICE_SLOT = { word:"word", context:"context", definition:"say", note:"say" };
+  function voiceSlot(type){ return VOICE_SLOT[type || "word"] || "word"; }
+  function byVoiceOrder(list, ids, idOf){
+    if(!Array.isArray(ids) || !ids.length || !Array.isArray(list)) return list;
+    const at = new Map(); ids.forEach((id, i) => { if(!at.has(id)) at.set(id, i); });
+    return list.map((x, i) => ({ x, i, k: at.has(idOf(x)) ? at.get(idOf(x)) : Infinity }))
+               .sort((a, b) => (a.k - b.k) || (a.i - b.i)).map(o => o.x);
+  }
+
   function ledgerPanel(btn, mount, opts){
     const o = opts || {};
     btn.addEventListener("click", async () => {
@@ -2063,6 +2085,6 @@ window.AFDCore = (function(){
     MIC_CONSTRAINTS, openStream,
     STRINGS, t, tf, tHTML, authErrorKey,
     identicon, picHTML, picDrawing, stepHistory, dotsHTML, escHtml, buzz, squareJpeg, pickSquare,
-    ledgerPanel, renderFooter
+    ledgerPanel, renderFooter, voiceSlot, byVoiceOrder
   };
 })();

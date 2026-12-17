@@ -292,7 +292,30 @@ service cloud.firestore {
                && !('mergedAt' in request.resource.data)
                && !('mergedBy' in request.resource.data);
       }
+      //  • PLAY ORDER (12-16, steward) — in each of the card's three voice slots
+      //    (word · sentence · say something) a steward may set which voice plays
+      //    first: voiceOrder = { word:[recordingId…], context:[…], say:[…] }.
+      //    A display preference only. No voice is touched, ranked or hidden:
+      //    a voice left off the list still plays, after the listed ones, and
+      //    consent stays each speaker's own. Contributors can't change it.
+      //    Stamped voiceOrderBy/voiceOrderAt. Not on a removed word.
+      function orderListOK(l) {
+        return l is list && l.size() <= 60;
+      }
+      function voiceOrderOK() {
+        return isSteward()
+               && !('removedAt' in resource.data)
+               && onlyChanged(['voiceOrder','voiceOrderBy','voiceOrderAt'])
+               && request.resource.data.voiceOrder is map
+               && request.resource.data.voiceOrder.keys().hasOnly(['word','context','say'])
+               && (!('word'    in request.resource.data.voiceOrder) || orderListOK(request.resource.data.voiceOrder.word))
+               && (!('context' in request.resource.data.voiceOrder) || orderListOK(request.resource.data.voiceOrder.context))
+               && (!('say'     in request.resource.data.voiceOrder) || orderListOK(request.resource.data.voiceOrder.say))
+               && request.resource.data.get('voiceOrderBy', '') == request.auth.uid
+               && request.resource.data.get('voiceOrderAt', null) == request.time;
+      }
       allow update: if stewardPhotoOK()
+                    || voiceOrderOK()
                     // D-A: a PUBLIC flag may report a seed (surfaced to a steward) but
                     // never auto-HOLDS one — isContributed stays here on purpose, so the
                     // curated wordlist can't be hidden by a single community flag. Only a
