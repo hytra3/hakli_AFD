@@ -118,7 +118,7 @@ function resolveUnions(prev, data){ const out = {};
     } else out[k] = v; }
   return out; }
 export async function setDoc(ref, data, o){ LOG.push("set "+ref.path); const prev = FS[ref.path]; const d = resolveUnions(prev, data); FS[ref.path] = (o&&o.merge) ? Object.assign({}, prev, d) : d; }
-export async function updateDoc(ref, data){ LOG.push("update "+ref.path); const prev = FS[ref.path]; FS[ref.path] = Object.assign({}, prev, resolveUnions(prev, data)); }
+export async function updateDoc(ref, data){ LOG.push("update "+ref.path); if(globalThis.__FS_DENY_UPDATE){ const e=new Error("Missing or insufficient permissions."); e.code="permission-denied"; throw e; } const prev = FS[ref.path]; FS[ref.path] = Object.assign({}, prev, resolveUnions(prev, data)); }
 export async function addDoc(col, data){ const r = doc(col); FS[r.path]=data; return r; }
 export async function deleteDoc(ref){ delete FS[ref.path]; }
 // a batch applies its writes in order on commit (reports: report + hold, afd-flag.js)

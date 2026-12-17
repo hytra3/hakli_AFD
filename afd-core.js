@@ -1304,7 +1304,9 @@ window.AFDCore = (function(){
     "stw.order.up":            { en:"Move up", ar:"حرّك للأعلى" },
     "stw.order.down":          { en:"Move down", ar:"حرّك للأسفل" },
     "stw.order.saved":         { en:"Order saved. The top voice plays first.", ar:"حُفِظ الترتيب. الصوت في الأعلى يُشغَّل أولًا." },
-    "stw.ledger.reorder":      { en:"play order changed", ar:"تغيّر ترتيب التشغيل" }
+    "stw.ledger.reorder":      { en:"play order changed", ar:"تغيّر ترتيب التشغيل" },
+    // a refused play-order save (12-16), said beside the arrows. Appended last; ar PROVISIONAL.
+    "stw.order.refused":       { en:"Not saved: the server refused it, so the order is back as it was. If this was just published, the database rules may still need deploying.", ar:"لم يُحفَظ: رفضه الخادم، فعاد الترتيب كما كان. إن كان هذا جديدًا فقد تحتاج قواعد قاعدة البيانات إلى النشر." }
   };
   function t(key, mode){
     const s = STRINGS[key];

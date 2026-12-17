@@ -959,6 +959,7 @@
   "A11.370": "screen:stw.order.up",
   "A11.371": "screen:stw.order.down",
   "A11.372": "screen:stw.order.saved",
-  "A11.373": "screen:stw.ledger.reorder"
+  "A11.373": "screen:stw.ledger.reorder",
+  "A11.374": "screen:stw.order.refused"
  }
 }
