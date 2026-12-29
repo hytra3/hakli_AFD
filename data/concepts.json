@@ -545,7 +545,11 @@
    "propose": [
     "concepticon:1256"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:1256"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_hand": {
    "en": "hand",
@@ -553,7 +557,11 @@
    "propose": [
     "concepticon:1277"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:1277"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_eye": {
    "en": "eye",
@@ -561,7 +569,11 @@
    "propose": [
     "concepticon:1248"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:1248"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_eyelash": {
    "en": "eyelash",
@@ -569,7 +581,11 @@
    "propose": [
     "concepticon:1540"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:1540"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_hair": {
    "en": "hair",
@@ -577,8 +593,12 @@
    "propose": [
     "concepticon:2648"
    ],
-   "status": "proposed",
-   "note": "HAIR (HEAD); 1040 HAIR is the broader alternative"
+   "status": "confirmed",
+   "note": "HAIR (HEAD); 1040 HAIR is the broader alternative",
+   "concepts": [
+    "concepticon:2648"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_nose": {
    "en": "nose",
@@ -586,7 +606,11 @@
    "propose": [
     "concepticon:1221"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:1221"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_ear": {
    "en": "ear",
@@ -594,7 +618,11 @@
    "propose": [
     "concepticon:1247"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:1247"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_cheek": {
    "en": "cheek",
@@ -611,7 +639,11 @@
    "propose": [
     "concepticon:678"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:678"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_chin": {
    "en": "chin",
@@ -627,7 +659,11 @@
    "propose": [
     "concepticon:1380"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:1380"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_eyelid": {
    "en": "eyelid",
@@ -635,7 +671,11 @@
    "propose": [
     "concepticon:17"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:17"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_forehead": {
    "en": "forehead",
@@ -643,7 +683,11 @@
    "propose": [
     "concepticon:123"
    ],
-   "status": "proposed"
+   "status": "confirmed",
+   "concepts": [
+    "concepticon:123"
+   ],
+   "decidedAt": "2026-12-29"
   },
   "ent_jaw": {
    "en": "jaw",
