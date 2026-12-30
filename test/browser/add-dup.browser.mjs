@@ -52,6 +52,13 @@ await run("the word sounds like 'water': asked, and 'This word' joins it", { mat
   await page.waitForFunction(()=> !document.getElementById("done").hidden, null, { timeout:10000 }).catch(()=>{});
   const c = await counts(page), msg = await page.innerText("#doneMsg"), see = await page.getAttribute("#doneSee", "href");
   ok("'This word': the voice goes on water; no second card", c.onWater===1 && c.newCards===0 && /on that word now/.test(msg) && /ent_water/.test(see), JSON.stringify({ c, msg, see }));
+  // the done screen's "Send to a friend": a link that opens on the take just made, never a file (12-30)
+  await page.evaluate(()=>{ globalThis.__shared = []; Object.defineProperty(navigator, "share", { value: async d=>{ globalThis.__shared.push({ url:d.url, files:(d.files||[]).length }); }, configurable:true });
+    Object.defineProperty(navigator, "canShare", { value: ()=>true, configurable:true }); });
+  const id = await page.evaluate(()=> Object.keys(globalThis.__FS).find(k=> k.startsWith("afd_entries/ent_water/recordings/")).split("/").pop());
+  await page.click("#doneShare"); await page.waitForTimeout(200);
+  const s = await page.evaluate(()=> globalThis.__shared);
+  ok("done screen: sends a link to this very voice", s.length===1 && s[0].files===0 && s[0].url.endsWith("#ent_water/"+id), JSON.stringify([s, id]));
 });
 
 await run("'No — it's a new word' makes a new card", { matcher: near(0.08) }, async ({ page })=>{

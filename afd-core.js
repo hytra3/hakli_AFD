@@ -1359,7 +1359,7 @@ window.AFDCore = (function(){
      tool numbers its lines by position and helpers work from those numbers, but
      the tool leaves them out: nobody should be asked to review words that are
      never seen. (12-30; test/strings.unit.test.mjs checks none is in use.) */
-  const RETIRED = ["group.word", "group.sentence", "hdr.display", "setup.email", "setup.password",
+  const RETIRED = ["card.share.link", "group.word", "group.sentence", "hdr.display", "setup.email", "setup.password",
     "speaker.title", "speaker.about.self", "speaker.title.agent", "speaker.about.agent",
     "speaker.withdrawing", "speaker.withdraw.confirm", "speaker.withdraw.err",
     "auth.continue", "auth.signinfirst", "add.acct.signout", "wt.review.2", "wt.kept",

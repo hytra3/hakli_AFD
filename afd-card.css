@@ -143,7 +143,6 @@
 /* Share sits just under "Say it yourself", one step quieter: a <button>, so it
    needs the full width an <a class="sayit"> gets from the flex column. */
 .afdcard .shareit{width:100%; margin-top:-4px; border-style:dashed; font-weight:500}
-.afdcard .shareit.next-link{border-style:solid; border-color:var(--resin); color:var(--resin)}
 /* More voices (10-19): under the slots, before Share; the +n is how many more */
 .afdcard .more-voices{width:100%; margin-top:-4px; display:flex; align-items:center; justify-content:center; gap:8px}
 .afdcard .more-voices .more-n{font:700 15px/1 var(--sans); color:var(--mountain)}

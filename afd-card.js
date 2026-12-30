@@ -927,21 +927,9 @@ function sendVoiceBtn(rec){
                                      yesKey:"send.voice.yes", yesIcon:"keep", noKey:"send.voice.no", noIcon:"none" });
       if(!go) return;
     }
-    await shareVoice(rec, mode);
+    await sendLink(rec.entryId, rec.recordingId, rec.word || {}, w => w ? "send.voice.msg" : "send.voice.msg0", mode);
   });
   return b;
-}
-async function shareVoice(rec, mode){
-  const m = rec.word || {};
-  const url = new URL("index.html#" + encodeURIComponent(rec.entryId) + "/" + encodeURIComponent(rec.recordingId), location.href).href;
-  const line = (lang) => {
-    const w = lang === "ar" ? (m.glossAr || m.gloss) : (m.gloss || m.glossAr);
-    return AFDCore.STRINGS[w ? "send.voice.msg" : "send.voice.msg0"][lang].split("{w}").join(w || "");
-  };
-  const text = (m.pic ? m.pic + " " : "") + (mode === "bridge" ? line("ar") + "\n" + line("en") : line("ar"));
-  try{ if(navigator.share){ await navigator.share({ text, url }); return; } }
-  catch(e){ if(e && e.name === "AbortError") return; }
-  window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank", "noopener");
 }
 
 function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
@@ -1403,147 +1391,30 @@ function slotSection(labelKey, type, entryId, recs, thumbEl, playBtn, setUrl){
 }
 
 /* ---- share a word (to recruit speakers) ----------------------------------
-   A word is already a link (index.html#ent_…), so sharing is just a message
-   around it: the phone's share sheet where there is one (WhatsApp, SMS…),
-   else straight to WhatsApp — the same pattern as add.html's "Invite a
-   friend". The words of the message follow the reader's tier: auto sends
-   Arabic then English, script and sound send Arabic. A word nobody can hear
-   yet asks for a first voice instead. (The link preview is the site's own
-   og image: static hosting never sees the #ent_ part, so it can't be per-word.) */
-async function shareEntry(entryId, meta, heard, mode, voice){
-  const url = new URL("index.html#" + encodeURIComponent(entryId), location.href).href;
-  const pic = meta.pic ? meta.pic + " " : "";
+   A word is already a link (index.html#ent_…), and so is one voice on it
+   (#ent_…/recordingId), so sharing is just a message around the link: the
+   phone's share sheet where there is one (WhatsApp, SMS…), else straight to
+   WhatsApp. The words of the message follow the reader's tier: auto sends
+   Arabic then English, script and sound send Arabic. A word nobody can hear yet
+   asks for a first voice instead. (The link preview is the site's own og image:
+   static hosting never sees the #ent_ part, so it can't be per-word.)
+   Always a link, never the audio itself (12-30): a file in someone's chat plays
+   on after the speaker takes their voice back, and people agree to be heard in
+   the app. */
+async function sendLink(entryId, voice, meta, keyFor, mode){
+  const url = new URL("index.html#" + encodeURIComponent(entryId) + (voice ? "/" + encodeURIComponent(voice) : ""), location.href).href;
   const line = (lang) => {
     const w = lang === "ar" ? (meta.glossAr || meta.gloss) : (meta.gloss || meta.glossAr);
-    const key = !w ? "card.share.heard0" : heard ? "card.share.heard" : "card.share.unheard";
-    return AFDCore.STRINGS[key][lang].split("{w}").join(w || "");
+    return AFDCore.STRINGS[keyFor(w)][lang].split("{w}").join(w || "");
   };
-  const text = pic + (mode === "bridge" ? line("ar") + "\n" + line("en") : line("ar"));
-  try{
-    // The voice itself, as a playable file, where the phone can share files:
-    // it lands in WhatsApp as audio that plays in the chat — no link to open
-    // first. The link rides in the text (some apps drop `url` beside files).
-    if(voice && navigator.canShare && navigator.canShare({ files:[voice] })){
-      await navigator.share({ files:[voice], text: text + "\n" + url }); return "file";
-    }
-    if(navigator.share){ await navigator.share({ text, url }); return "link"; }
-  }catch(e){ if(e && e.name === "AbortError") return null; }
+  const text = (meta.pic ? meta.pic + " " : "") + (mode === "bridge" ? line("ar") + "\n" + line("en") : line("ar"));
+  try{ if(navigator.share){ await navigator.share({ text, url }); return; } }
+  catch(e){ if(e && e.name === "AbortError") return; }
   window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank", "noopener");
-  return "link";
 }
-/* WhatsApp keeps no caption on an audio file, so the text and link sent with
-   the voice are dropped there. After a voice goes out, the button offers the
-   link as a second, optional tap ("Now send the link too") for two minutes —
-   a fresh tap, because a share sheet needs one. `paint(next)` relabels the
-   caller's button; returns the click handler. */
-function shareFlow(entryId, meta, heard, mode, getVoice, paint){
-  let next = "voice", timer = null;
-  const reset = () => { next = "voice"; clearTimeout(timer); paint("voice"); };
-  return async () => {
-    const how = await shareEntry(entryId, meta, heard, mode, next === "voice" ? getVoice() : null);
-    if(next === "link"){ if(how) reset(); return; }
-    if(how === "file"){ next = "link"; paint("link"); clearTimeout(timer); timer = setTimeout(reset, 120000); }
-  };
-}
-
-/* A voice as a file WhatsApp will take. WhatsApp plays AAC (.m4a), MP3, AMR and
-   Ogg/Opus — its own voice-note format — but NOT .wav or .webm ("Couldn't process
-   audio"). So:
-     • an iPhone take is already .m4a (AAC): shared as it is, untouched;
-     • anything else (Android .webm, imported voice-note .wav) is decoded and
-       re-encoded on the phone as Ogg/Opus (WebCodecs' Opus encoder, packed into
-       Ogg pages below), 48 kHz mono ~32 kbps — a few KB a second;
-     • where the browser has no Opus encoder, null → the caller shares the link.
-   `src` is a URL (a public take; the bucket's CORS must allow this site —
-   cors.json) or a Blob (add.html's own just-recorded take). Built AHEAD of the
-   tap: Safari only shares in direct answer to a tap, and a download or encode in
-   between would spend that permission. */
-function canShareFiles(){
-  try{ return !!(navigator.canShare && navigator.canShare({ files:[new File([""], "x.m4a", { type:"audio/mp4" })] })); }
-  catch(_){ return false; }
-}
-async function voiceFile(src, name){
-  if(!canShareFiles()) return null;
-  const slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const base = "hakli" + (slug ? "-" + slug : "");
-  try{
-    const blob = typeof src === "string" ? await (await fetch(src)).blob() : src;
-    if(/mp4|m4a|aac/i.test(blob.type || "")){
-      return new File([blob], base + ".m4a", { type:"audio/mp4" });
-    }
-    const ogg = await toOggOpus(await blob.arrayBuffer());
-    return ogg ? new File([ogg], base + ".ogg", { type:"audio/ogg" }) : null;
-  }catch(e){ console.warn("[AFD] voice file", e); return null; }
-}
-
-// Decode anything the browser can read → 48 kHz mono → Opus (WebCodecs) → Ogg.
-async function toOggOpus(bytes){
-  if(typeof AudioEncoder === "undefined" || typeof AudioData === "undefined") return null;
-  const RATE = 48000;
-  const cfg = { codec:"opus", sampleRate:RATE, numberOfChannels:1, bitrate:32000 };
-  try{ if(!(await AudioEncoder.isConfigSupported(cfg)).supported) return null; }catch(_){ return null; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  const ac = new AC();
-  let buf; try{ buf = await ac.decodeAudioData(bytes); } finally { try{ ac.close(); }catch(_){} }
-  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * RATE)), RATE);
-  const node = off.createBufferSource(); node.buffer = buf; node.connect(off.destination); node.start();
-  const pcm = (await off.startRendering()).getChannelData(0);
-
-  const packets = [];
-  let failed = null;
-  const enc = new AudioEncoder({
-    output: (chunk) => { const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
-                         packets.push({ b, n: Math.round((chunk.duration || 20000) * RATE / 1e6) }); },
-    error: (e) => { failed = e; }
-  });
-  enc.configure(cfg);
-  enc.encode(new AudioData({ format:"f32-planar", sampleRate:RATE, numberOfFrames:pcm.length,
-                             numberOfChannels:1, timestamp:0, data:pcm }));
-  await enc.flush(); enc.close();
-  if(failed || !packets.length) return null;
-  return oggOpus(packets, pcm.length);
-}
-
-/* Ogg/Opus container (RFC 7845): page 0 = OpusHead, page 1 = OpusTags, then the
-   audio packets, one per page, granule = 48 kHz samples decoded so far (pre-skip
-   included, from each packet's own duration); the last page carries EOS and
-   the true end. */
-const OGG_CRC = (() => {
-  const t = new Uint32Array(256);
-  for(let i = 0; i < 256; i++){ let r = i << 24; for(let j = 0; j < 8; j++) r = (r & 0x80000000) ? (r << 1) ^ 0x04c11db7 : r << 1; t[i] = r >>> 0; }
-  return t;
-})();
-function oggOpus(packets, samples){
-  const PRESKIP = 312, serial = (Math.random() * 0xffffffff) >>> 0;
-  const head = new Uint8Array(19), hv = new DataView(head.buffer);
-  head.set([79,112,117,115,72,101,97,100]);                     // "OpusHead"
-  head[8] = 1; head[9] = 1; hv.setUint16(10, PRESKIP, true); hv.setUint32(12, 48000, true);
-  const vendor = new TextEncoder().encode("hakli");
-  const tags = new Uint8Array(8 + 4 + vendor.length + 4), tv = new DataView(tags.buffer);
-  tags.set([79,112,117,115,84,97,103,115]); tv.setUint32(8, vendor.length, true); tags.set(vendor, 12);
-  const pages = []; let seq = 0;
-  const page = (data, granule, flags) => {
-    const lace = []; let n = data.length;
-    while(n >= 255){ lace.push(255); n -= 255; } lace.push(n);
-    const p = new Uint8Array(27 + lace.length + data.length), v = new DataView(p.buffer);
-    p.set([79,103,103,83]); p[5] = flags;                        // "OggS", version 0
-    v.setUint32(6, granule % 0x100000000, true); v.setUint32(10, Math.floor(granule / 0x100000000), true);
-    v.setUint32(14, serial, true); v.setUint32(18, seq++, true);
-    p[26] = lace.length; p.set(lace, 27); p.set(data, 27 + lace.length);
-    let crc = 0; for(let i = 0; i < p.length; i++) crc = ((crc << 8) ^ OGG_CRC[((crc >>> 24) ^ p[i]) & 0xff]) >>> 0;
-    v.setUint32(22, crc, true);
-    pages.push(p);
-  };
-  page(head, 0, 0x02);                                           // beginning of stream
-  page(tags, 0, 0);
-  const end = PRESKIP + samples;
-  let at = PRESKIP;
-  packets.forEach((pk, i) => {
-    const last = i === packets.length - 1;
-    at += pk.n;
-    page(pk.b, last ? end : Math.min(end, at), last ? 0x04 : 0);
-  });
-  return new Blob(pages, { type:"audio/ogg" });
+// voice: the recording to open on top, if one is meant (add.html: the take just made)
+function shareEntry(entryId, meta, heard, mode, voice){
+  return sendLink(entryId, voice, meta, w => !w ? "card.share.heard0" : heard ? "card.share.heard" : "card.share.unheard", mode);
 }
 
 /* ---- "your voice mattered" — in-app, nothing tracked --------------------------
@@ -1844,17 +1715,7 @@ async function entryCard(res, lead){
     share.type="button"; share.className="sayit shareit";
     share.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
     ${biLabel("card.share")}`;
-    // Get the first public voice ready as a file now (see voiceFile), so a
-    // tap can hand it straight to the share sheet.
-    const pubVoice = wordRecs.find(r => r.consent==="public");
-    let voiceReady = null;
-    if(pubVoice) voiceFile(pubVoice.url, meta.gloss).then(f => { voiceReady = f; });
-    const shareLabel = share.innerHTML;
-    const onShare = shareFlow(res.entryId, meta, recs.some(r => r.consent==="public"), CFG.mode(),
-      () => voiceReady,
-      (state) => { share.classList.toggle("next-link", state==="link");
-                   share.innerHTML = state==="link" ? AFDCore.tHTML("card.share.link", CFG.mode()) : shareLabel; });
-    share.addEventListener("click", (e)=>{ e.stopPropagation(); onShare(); });
+    share.addEventListener("click", (e)=>{ e.stopPropagation(); shareEntry(res.entryId, meta, recs.some(r => r.consent==="public"), CFG.mode()); });
     detail.appendChild(share);
     // Report this word (10-26) — anyone but its creator. A contributed word is
     // held out of the dictionary until a steward decides; a seeded one can only
@@ -1932,4 +1793,4 @@ async function entryCard(res, lead){
            missing: known===false && !localWord(res.entryId), get firstPlayable(){ return firstPlayable; } };
 }
 
-export { voicesOffline, voiceFace, primeCounts, primeAllSpellings, spellingsFor, entryCard, shareEntry, shareFlow, voiceFile, slotSection, playVoiceInto, setConsent, withdrawSpeaker, voiceAvatarBtn, buildVoiceRow, buildVoices, entryCounts, listPlayable, envelopeFor, downsampleEnv, boxBars, paintBox, applyBox, faunaAvatar, domainColor, playInto, hashInt, escapeHtml };
+export { voicesOffline, voiceFace, primeCounts, primeAllSpellings, spellingsFor, entryCard, shareEntry, slotSection, playVoiceInto, setConsent, withdrawSpeaker, voiceAvatarBtn, buildVoiceRow, buildVoices, entryCounts, listPlayable, envelopeFor, downsampleEnv, boxBars, paintBox, applyBox, faunaAvatar, domainColor, playInto, hashInt, escapeHtml };

@@ -280,7 +280,7 @@ within each group.
   read. Also: `find.html` is back as a forwarder to `index.html` (old links 404'd).
 
 - **Lowering the contribution bar (10-07)** — five pieces:
-  1. *Share the voice itself.* "Share this word" attaches the first public voice as a
+  1. *Share the voice itself* (replaced by a link, see "Send one voice", 2026-12-30). "Share this word" attaches the first public voice as a
      small WAV (re-encoded on the phone; iPhones can't play .webm), so it plays inside
      WhatsApp; add.html's done screen shares the person's own take. Prepared when the
      card opens (Safari only shares in direct answer to a tap). Needs `cors.json`
@@ -1777,5 +1777,8 @@ talking *about* the word — use, a story, another form — in **any language**.
   asked the speaker?" each time. Your own voice goes straight to the share sheet.
 - A link still finds its voice after two cards are joined (`refiledFrom`). It does not follow a voice
   moved on its own to another card: the old card says it isn't available.
-- "Send to a friend" at the foot of a card still sends the first public voice as a file.
+- **"Send to a friend" sends a link too** (card and add.html's done screen). It used to attach the
+  first public voice as an audio file (10-07). That kept playing after a withdrawal, and the consent
+  wording is about listening "in the app". The WhatsApp audio encoder went with it, and opening a card
+  no longer downloads a voice just in case. The done screen's link opens on the take just made.
 - `send.voice.*` Arabic is a draft for review. No rules or index change.

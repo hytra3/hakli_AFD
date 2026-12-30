@@ -112,8 +112,8 @@ After publishing, **hard-refresh** the page in the browser: `Ctrl+Shift+R`
   `expireAt`): without them, an index deploy offers to delete them — answer **No**.
   First time: `node scripts/check-uploaded-at.mjs` should report 0 takes without
   `uploadedAt` (an ordered query leaves those out).
-- **Bucket CORS** (`cors.json`) — which sites may download audio bytes (sharing a
-  voice as a file needs it; plain playback doesn't). After editing it:
+- **Bucket CORS** (`cors.json`) — which sites may download audio bytes (keeping
+  heard voices for offline and drawing sound shapes need it; plain playback doesn't). After editing it:
   `gsutil cors set cors.json gs://afd-dev.firebasestorage.app`
 - **Sign-in methods** (Firebase console → Authentication → Sign-in method) — Google,
   Email/Password **with "Email link (passwordless sign-in)" on**, and **Phone**. Phone

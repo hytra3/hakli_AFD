@@ -90,6 +90,16 @@ await scenario("an old link follows a voice onto the card its word was joined in
   ok("the voice is found under its new id", !!(await page.$(".sent-voice")) && page.url().endsWith("#ent_sun/n0"), page.url());
 });
 
+await scenario("'Send to a friend' sends the word's link, never an audio file", async ()=>{
+  const { page, state } = await open("#ent_sun", { before: ()=> Object.defineProperty(navigator, "canShare", { value: ()=>true, configurable:true }) });
+  await page.click(".shareit"); await page.waitForTimeout(300);
+  await page.click(".shareit"); await page.waitForTimeout(300);
+  const s = await shared(page);
+  ok("a phone that can share files still sends the link, each time", s.length === 2 && s.every(x => x.files === 0 && x.url.endsWith("#ent_sun")), JSON.stringify(s));
+  ok("the button keeps its name", /^أرسِلها لصديق\s+Send to a friend$/.test((await page.innerText(".shareit")).trim()), await page.innerText(".shareit"));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
 await scenario("a plain word link is as before", async ()=>{
   const { page } = await open("#ent_sun");
   ok("no sent voice, no message", !(await page.$(".sent-voice")) && !(await page.$(".sent-gone")));
