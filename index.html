@@ -127,7 +127,7 @@ body[data-mode="sound"] .cov-label{display:none}
   border:6px solid transparent; border-bottom-color:var(--mountain)}
 body.mode-nudging #skin.capd::after{display:none}
 .buildstamp{margin-top:auto; padding:14px 0 calc(12px + env(safe-area-inset-bottom)); text-align:center;
-        font-family:var(--sans); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--mist)}
+        font-family:var(--sans); font-size:11px; letter-spacing:.09em; color:var(--mist)}
 /* ---------------------------------------------------------------- hero */
   main{flex:1; display:flex; flex-direction:column; align-items:center; padding:0 20px 32px}
 /* idle: the mic is a centered hero */
@@ -189,7 +189,8 @@ body.busy .mic::after{ animation:sonar 1.15s ease-out infinite; }
          background:radial-gradient(circle, rgba(198,135,63,.32), transparent 62%);
          transform:scale(var(--lvl,0)); transition:transform .08s linear; pointer-events:none}
 .hint{font-family:var(--serif); font-size:22px; color:var(--mountain); text-align:center; line-height:1.35}
-.hint .ar{display:block; font-size:16px; color:var(--mist); font-family:var(--sans); margin-top:4px}
+.hint .ar{display:block; font-family:var(--sans); direction:rtl}
+.hint .en{display:block; font-size:16px; color:var(--mist); margin-top:4px}
 .hint .ar.solo{display:block; font-size:inherit; color:var(--mountain); font-family:var(--sans); direction:rtl; margin-top:0}
 .hint.small{font-size:16px; color:var(--mist)}
 /* which failure a search hit, small enough to ignore and legible in a screenshot */
@@ -276,8 +277,8 @@ body.compact .stage{width:52px; margin-inline-start:56px}   /* right gutter (RTL
 body.compact .control .allbtn, body.compact .control .addbtn{top:24px}   /* centred on the 52px mic: 20 + (52-44)/2 */
 body.compact .control .capd::after{display:none}
 body.compact .hint{font-size:17px; text-align:start; max-width:calc(100% - 200px)}
-body.compact .hint .ar{display:inline; margin:0 0 0 8px; font-size:14px}
-body.compact .hint .ar.solo{display:inline; margin:0}
+body.compact .hint .ar, body.compact .hint .en{display:inline}
+body.compact .hint .en{margin:0; font-size:14px}
 body.compact .hint .code{display:none}
 body.compact .coverage{position:absolute; left:22px; right:22px; bottom:6px; width:auto; margin:0}
 body.compact .cov-label{display:none}
@@ -1067,7 +1068,7 @@ function setCoverage(withVoice, total){
   const el=$("coverage"); if(!el) return;
   const pct = total ? Math.round(withVoice/total*100) : 0;
   const lbl=el.querySelector(".cov-label"), fill=el.querySelector(".cov-fill");
-  if(lbl) lbl.textContent = withVoice+" / "+total + (displayMode==="bridge" ? "  with a voice" : "");
+  if(lbl) lbl.textContent = withVoice+" / "+total;
   if(fill) fill.style.width = pct+"%";
 }
 
@@ -1273,8 +1274,7 @@ function renderEmpty(best){
   div.className="empty";
   const none = AFDCore.STRINGS["find.none"];
   div.innerHTML=(displayMode==="bridge"
-    ? `<h2>${escapeHtml(none.en)}</h2>
-    <p>Be the first — add this word.<span class="ar">${escapeHtml(none.ar)}</span></p>`
+    ? `<h2 dir="rtl">${escapeHtml(none.ar)}</h2><p dir="ltr">${escapeHtml(none.en)}</p>`
     : `<h2 dir="rtl">${escapeHtml(none.ar)}</h2>`)+`
     <button class="cta" id="newEntryBtn">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -1322,10 +1322,11 @@ let reskinPending = false; // the display mode changed while a hold or search ha
 function paintHint(){
   const h = hintNow; if(!h) return;
   const s = h.key ? (AFDCore.STRINGS[h.key] || { en:h.key, ar:"" }) : h;
-  // Audio-first tiers (sound / script) speak to non-readers in Arabic; auto keeps
-  // English with Arabic beneath, for you and bilingual helpers.
+  // Audio-first tiers (sound / script) speak to non-readers in Arabic; the
+  // bilingual mode says it in Arabic with the English beneath, like every page.
   if(displayMode!=="bridge" && s.ar) hint.innerHTML = `<span class="ar solo">${escapeHtml(s.ar)}</span>`;
-  else hint.innerHTML = escapeHtml(s.en||"") + (s.ar?`<span class="ar">${escapeHtml(s.ar)}</span>`:"");
+  else if(s.ar) hint.innerHTML = `<span class="ar">${escapeHtml(s.ar)}</span> <span class="en">${escapeHtml(s.en||"")}</span>`;
+  else hint.textContent = s.en||"";
   if(h.code){ const c=document.createElement("span"); c.className="code"; c.textContent=h.code; hint.appendChild(c); }
 }
 function setHint(en, ar){ hintNow = { en, ar }; paintHint(); }

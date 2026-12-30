@@ -144,6 +144,7 @@ export async function deleteObject(r){ delete URLS[r.fullPath]; }
 const subs = new Set(); const A = { currentUser: globalThis.__USER || null };
 function emit(){ for(const f of subs) try{ f(A.currentUser); }catch(e){ console.error(e); } }
 globalThis.__setUser = (u)=>{ A.currentUser = u; emit(); };
+globalThis.__currentUid = ()=> (A.currentUser||{}).uid;
 export function getAuth(){ return A; }
 export function onAuthStateChanged(a, cb){ subs.add(cb); setTimeout(()=>cb(A.currentUser), 0); return ()=>subs.delete(cb); }
 const FAKE = { uid:"uTest1", isAnonymous:false, displayName:"Test Steward", email:"test@example.com", phoneNumber:null };

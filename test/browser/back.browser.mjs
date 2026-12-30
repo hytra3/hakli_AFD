@@ -26,7 +26,7 @@ await scenario("I1 results → phone Back → the list, still in the app", async
   await search(page);
   const a = await ist(page);
   await back(page); const b = await ist(page);
-  ok("I1 results → phone Back → the list, still in the app", a.cards===2 && b.cards>40 && b.url==="/" && /^Hold and speak/.test(b.hint) && b.mastEn==="dictionary", JSON.stringify(b));
+  ok("I1 results → phone Back → the list, still in the app", a.cards===2 && b.cards>40 && b.url==="/" && /^تكلّم\s+Hold and speak/.test(b.hint) && b.mastEn==="dictionary", JSON.stringify(b));
   await fwd(page); const c = await ist(page);
   ok("I2 Forward → the same results, no new search", c.cards===2 && state.calls.length===1 && c.mastEn==="speak to find", JSON.stringify([c, state.calls.length]));
   await page.click(".allbtn"); await page.waitForTimeout(900);

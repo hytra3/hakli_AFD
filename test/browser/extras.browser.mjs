@@ -67,7 +67,7 @@ await scenario("L1 sound tier: idle hint and the no-match card are Arabic only",
   const empty = await page.innerText(".empty h2");
   ok("L1 sound tier: idle hint and the no-match card are Arabic only", idle.trim()==="تكلّم" && /ليست في القاموس بعد/.test(empty) && !/[A-Za-z]{3}/.test(empty), JSON.stringify([idle, empty]));
   await ctx.close(); });
-await scenario("L2 bilingual tier reads exactly as before", async ()=>{ const { page, ctx } = await newPage(browser, srv.url, { matcher:()=>({ status:200, body:{ results:[], corpus_n:0 } }), init:()=>{ try{ localStorage.setItem("afd_display_mode","bridge"); }catch(_){ } } });
+await scenario("L2 bilingual tier: Arabic first, English under it", async ()=>{ const { page, ctx } = await newPage(browser, srv.url, { matcher:()=>({ status:200, body:{ results:[], corpus_n:0 } }), init:()=>{ try{ localStorage.setItem("afd_display_mode","bridge"); }catch(_){ } } });
   await page.goto(srv.url + "/"); await ready(page); await page.waitForTimeout(300);
   const idle = await page.innerText("#hint");
   await page.click("#mastScreen"); await page.waitForTimeout(200);
@@ -75,7 +75,7 @@ await scenario("L2 bilingual tier reads exactly as before", async ()=>{ const { 
   await page.keyboard.press("Escape");
   await hold(page); await page.waitForSelector(".empty", { timeout:8000 });
   const empty = (await page.innerText(".empty")).replace(/\s+/g," ");
-  ok("L2 bilingual tier reads exactly as before", idle==="Hold and speak\nتكلّم" && /كل الكلمات ALL WORDS/i.test(menu) && /يحتاج صوتًا/.test(menu) && /Not in the dictionary yet Be the first — add this word\.\s*ليست في القاموس بعد — أضِفها/.test(empty), JSON.stringify([idle, menu, empty]));
+  ok("L2 bilingual tier: Arabic first, English under it", idle==="تكلّم\nHold and speak" && /كل الكلمات ALL WORDS/i.test(menu) && /يحتاج صوتًا/.test(menu) && /^ليست في القاموس بعد — أضِفها Not in the dictionary yet/.test(empty), JSON.stringify([idle, menu, empty]));
   await ctx.close(); });
 
 /* ---- the review list in the prompts tool
@@ -127,8 +127,12 @@ await scenario("the review list keeps its numbers", async ()=>{ const { page, ct
   }
   const was = JSON.parse(fs.readFileSync(file, "utf8"));
   const moved = [];
+  const retired = await page.evaluate(()=> [...AFDCore.RETIRED]);
   for(const [n, name] of Object.entries(was.sections)) if(now.sections[n] !== name) moved.push("section "+n+": "+name+" → "+now.sections[n]);
-  for(const [n, key] of Object.entries(was.items)) if(now.items[n] !== key) moved.push(n+": "+key+" → "+(now.items[n] || "gone"));
+  for(const [n, key] of Object.entries(was.items)) if(now.items[n] !== key) {
+    // a retired line (AFDCore.RETIRED) leaves the list but keeps its number, so nothing else moves into its place
+    if(!(n in now.items) && retired.includes(key.replace(/^screen:/,""))) continue;
+    moved.push(n+": "+key+" → "+(now.items[n] || "gone")); }
   ok("P4 every number in the review list still points at the same line", moved.length===0 && Object.keys(was.items).length > 100, JSON.stringify(moved.slice(0,8)));
   const added = Object.keys(now.items).filter(n => !(n in was.items));
   ok("P5 prompt-numbers.json is up to date (refresh it when lines are added on purpose)", added.length===0, added.length+" new line(s) not in the file: "+added.slice(0,8).join(", ")+" — AFD_UPDATE_NUMBERS=1 node browser/run.mjs extras");

@@ -78,21 +78,21 @@ const state_ = (page)=> page.evaluate(()=>({ st: document.getElementById("recbtn
 await scenario("record button: hold and speak, let go to stop", async ()=>{
   const { page, state } = await open();
   let s = await state_(page);
-  ok("idle: says hold or tap, in English and Arabic", s.st==="idle" && /Hold and speak, or tap/.test(s.hint) && /اضغط باستمرار/.test(s.hint), JSON.stringify(s));
+  ok("idle: says hold or tap, in Arabic and English", s.st==="idle" && /Hold and speak, or tap/.test(s.hint) && /اضغط باستمرار/.test(s.hint), JSON.stringify(s));
   const b = await (await page.$("#recbtn")).boundingBox();
   await page.mouse.move(b.x + b.width/2, b.y + b.height/2); await page.mouse.down(); await page.waitForTimeout(700);
   s = await state_(page);
-  ok("while held: Recording, 'let go to stop', and a pulsing ring", s.st==="hold" && s.lb==="Recording" && /let go to stop/.test(s.hint) && /أفلت/.test(s.hint) && s.ring==="recpulse", JSON.stringify(s));
+  ok("while held: Recording, 'let go to stop', and a pulsing ring", s.st==="hold" && /يسجّل\s*Recording$/.test(s.lb) && /let go to stop/.test(s.hint) && /أفلت/.test(s.hint) && s.ring==="recpulse", JSON.stringify(s));
   await page.mouse.up(); await page.waitForTimeout(400);
   s = await state_(page);
-  ok("letting go stops it and shows Keep / Redo", s.st==="idle" && s.review && s.lb==="Record again", JSON.stringify(s));
+  ok("letting go stops it and shows Keep / Redo", s.st==="idle" && s.review && /سجّل مرّة أخرى\s*Record again$/.test(s.lb), JSON.stringify(s));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 await scenario("record button: a tap starts it, the next tap stops it", async ()=>{
   const { page, state } = await open();
   await page.click("#recbtn"); await page.waitForTimeout(600);
   let s = await state_(page);
-  ok("after a tap: still recording, 'Tap to stop', 'tap ■ to stop'", s.st==="tap" && s.lb==="Tap to stop" && /tap ■ to stop/.test(s.hint) && /انقر ■/.test(s.hint), JSON.stringify(s));
+  ok("after a tap: still recording, 'Tap to stop', 'tap ■ to stop'", s.st==="tap" && /انقر للإيقاف\s*Tap to stop$/.test(s.lb) && /tap ■ to stop/.test(s.hint) && /انقر ■/.test(s.hint), JSON.stringify(s));
   await page.click("#recbtn"); await page.waitForTimeout(400);
   s = await state_(page);
   ok("the second tap stops it", s.st==="idle" && s.review, JSON.stringify(s));

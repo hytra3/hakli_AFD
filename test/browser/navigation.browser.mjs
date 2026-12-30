@@ -23,14 +23,14 @@ await scenario("1 — a too-short hold must not leave a blank page; Home must wo
   ok("1a too-short hold → the list is still on screen", !a.hidden && a.cards > 40 && /Hold a little longer/.test(a.hint), JSON.stringify(a));
   await page.click("#mastGlyph"); await page.waitForTimeout(600);
   const b = await st(page);
-  ok("1b Home afterwards → list, idle hint", !b.hidden && b.cards > 40 && /^Hold and speak/.test(b.hint), JSON.stringify(b));
+  ok("1b Home afterwards → list, idle hint", !b.hidden && b.cards > 40 && /^تكلّم\s+Hold and speak/.test(b.hint), JSON.stringify(b));
   await ctx.close(); });
 
 // 2 — from a linked word back to all words: clean address, idle hint, reload stays on the list
 await scenario("2 — from a linked word back to all words: clean address, idle hint, reload stays on the list", async ()=>{ const { page, ctx } = await open("/index.html#ent_camel");
   await page.click(".allbtn"); await ready(page); await page.waitForTimeout(500);
   const a = await st(page);
-  ok("2a 'all words' from a linked word → no #ent_ left, idle hint", a.url==="/index.html" && /^Hold and speak/.test(a.hint) && a.cards > 40, JSON.stringify(a));
+  ok("2a 'all words' from a linked word → no #ent_ left, idle hint", a.url==="/index.html" && /^تكلّم\s+Hold and speak/.test(a.hint) && a.cards > 40, JSON.stringify(a));
   await page.reload(); await ready(page); await page.waitForTimeout(500);
   const b = await st(page);
   ok("2b reload afterwards stays on the list", b.cards > 40 && b.mastEn==="dictionary", JSON.stringify(b));
@@ -38,7 +38,7 @@ await scenario("2 — from a linked word back to all words: clean address, idle 
 await scenario("2c Home from a linked word → same", async ()=>{ const { page, ctx } = await open("/index.html#ent_camel");
   await page.click("#mastGlyph"); await ready(page); await page.waitForTimeout(500);
   const a = await st(page);
-  ok("2c Home from a linked word → same", a.url==="/index.html" && /^Hold and speak/.test(a.hint) && a.cards > 40, JSON.stringify(a));
+  ok("2c Home from a linked word → same", a.url==="/index.html" && /^تكلّم\s+Hold and speak/.test(a.hint) && a.cards > 40, JSON.stringify(a));
   await page.evaluate(()=>{ location.hash = "ent_camel"; }); await page.waitForTimeout(900);
   const b = await st(page);
   ok("2d the same link still opens the word again", b.cards===1 && b.url.endsWith("#ent_camel"), JSON.stringify(b));
@@ -49,7 +49,7 @@ await scenario("3 — after a search, 'all words' clears \"Here it is\"", async 
   await hold(page); await page.waitForFunction(()=> /Here it is|Did you mean/.test(document.getElementById("hint").innerText), null, { timeout:8000 });
   await page.click(".allbtn"); await page.waitForTimeout(700);
   const a = await st(page);
-  ok("3 'all words' after a search → idle hint over the list", /^Hold and speak/.test(a.hint) && a.cards > 40 && a.mastEn==="dictionary", JSON.stringify(a));
+  ok("3 'all words' after a search → idle hint over the list", /^تكلّم\s+Hold and speak/.test(a.hint) && a.cards > 40 && a.mastEn==="dictionary", JSON.stringify(a));
   await ctx.close(); });
 
 // 4 — Home leaves a filtered view
@@ -69,7 +69,7 @@ await scenario("5 — Home during a search in flight cancels it and shows the li
   const a = await st(page);
   await page.click("#mastGlyph"); await page.waitForTimeout(700);
   const b = await st(page);
-  ok("5 Home while 'Finding…' → list back, not busy", a.busy && a.hidden && !b.busy && !b.hidden && /^Hold and speak/.test(b.hint), JSON.stringify([a.hint, b.hint, b.busy]));
+  ok("5 Home while 'Finding…' → list back, not busy", a.busy && a.hidden && !b.busy && !b.hidden && /^تكلّم\s+Hold and speak/.test(b.hint), JSON.stringify([a.hint, b.hint, b.busy]));
   await ctx.close(); });
 
 // 6 — a link to a word that doesn't exist
