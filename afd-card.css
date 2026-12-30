@@ -318,7 +318,16 @@ body[data-mode="sound"] .afdcard .slot-add{font-size:18px; padding:11px 15px}
 .afdcard .sent-voice{border:1.5px solid var(--resin); border-radius:16px; padding:12px 14px; margin-bottom:14px}
 .afdcard .sent-voice .voice-row{border:none; padding:0; margin:0}
 .afdcard .sent-voice .vr-play{flex-basis:120px}
-.afdcard .sent-lab{margin:0 0 8px; font:600 14px/1.4 var(--sans); color:var(--mountain)}
+.afdcard .sent-voice .vr-play .pl{display:none}
+.afdcard .card.has-sent > .head .play{display:none}   /* one ▶ to find: Listen, in the box */
+.afdcard .sent-play{width:100%; min-height:64px; display:flex; align-items:center; justify-content:center; gap:10px; margin:0 0 14px;
+  border:none; border-radius:16px; background:var(--resin); color:var(--cloud); font:600 19px/1.2 var(--sans); cursor:pointer}
+.afdcard .sent-play .en{font-weight:400; font-size:.8em; margin-inline-start:4px}
+.afdcard .sent-play.loading{opacity:.65}
+.afdcard .sent-play.waiting{animation:afd-sent 1.5s ease infinite}
+@keyframes afd-sent{50%{box-shadow:0 0 0 9px rgba(198,135,63,.25)}}
+@media (prefers-reduced-motion:reduce){ .afdcard .sent-play.waiting{animation:none; box-shadow:0 0 0 5px rgba(198,135,63,.25)} }
+.afdcard .sent-lab{margin:0 0 12px; font:600 14px/1.4 var(--sans); color:var(--mountain)}
 .afdcard .sent-lab .en{color:var(--mist); font-weight:400; font-size:.88em}
 /* Report this word (11-13): a rare corrective action, not a peer of Share. A
    quiet centred link under the full-width Share button rather than a matching

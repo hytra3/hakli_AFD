@@ -3,8 +3,10 @@
 // background; Share asks only if a card is close; "This word" puts the voice on
 // that card; "No — it's a new word" makes a new one; a sleeping matcher is never
 // waited for. A typed Arabic gloss / Hakli spelling is a second net.
+import fs from "node:fs";
 import { ROOT, serve, launch, newPage, ok, scenario, finish, shot } from "./lib.mjs";
 
+const voiceCode = new Function(/function voiceCode\(id\)\{[\s\S]*?\n\}/.exec(fs.readFileSync(ROOT + "/afd-card.js", "utf8"))[0] + "; return voiceCode;")();
 const srv = await serve(ROOT);
 const browser = await launch();
 const ME = { uid:"uDup1", isAnonymous:false, displayName:"Salim", email:"s@example.org", providerData:[{ providerId:"phone" }] };
@@ -58,7 +60,7 @@ await run("the word sounds like 'water': asked, and 'This word' joins it", { mat
   const id = await page.evaluate(()=> Object.keys(globalThis.__FS).find(k=> k.startsWith("afd_entries/ent_water/recordings/")).split("/").pop());
   await page.click("#doneShare"); await page.waitForTimeout(200);
   const s = await page.evaluate(()=> globalThis.__shared);
-  ok("done screen: sends a link to this very voice", s.length===1 && s[0].files===0 && s[0].url.endsWith("#ent_water/"+id), JSON.stringify([s, id]));
+  ok("done screen: sends a link to this very voice", s.length===1 && s[0].files===0 && s[0].url.endsWith("#ent_water/"+voiceCode(id)), JSON.stringify([s, id]));
 });
 
 await run("'No — it's a new word' makes a new card", { matcher: near(0.08) }, async ({ page })=>{

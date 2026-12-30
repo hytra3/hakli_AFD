@@ -511,7 +511,8 @@ let displayMode = AFDCore.getDisplayMode("sound");   // find defaults to sound (
 let lastResults = null;
 let renderToken = 0;   // guards against two async renders racing to append
 let deepEntry  = null; // set when the view is a chosen entry (index.html#ent_xxx)
-let deepVoice  = null; // …and the one voice the link was for, if any (#ent_xxx/recordingId, 12-30)
+let deepVoice  = null; // …and the one voice the link was for, if any (#ent_xxx/code, 12-30)
+let voiceUnheard = false; // that voice still wants playing: once per link, not on every redraw
 function setDisplayMode(m){ displayMode = m; AFDCore.setDisplayMode(m); }
 
 /* ================================================================= setup */
@@ -953,15 +954,17 @@ async function openEntry(entryId, voice){
     setHint(g.en, g.ar);
   }else resultsEl.appendChild(lead.el);
   resultsEl.classList.remove("hidden"); document.body.classList.add("has-results");
+  if(voiceUnheard && lead.playSent && !lead.removed) lead.playSent(()=>{ voiceUnheard = false; });
 }
 function applyEntryDeepLink(){
   const raw = (location.hash||"").replace(/^#/,"");
   if(!raw) return false;
-  // #ent_sun, or #ent_sun/recordingId for one voice (afd-card.js sendVoiceBtn).
+  // #ent_sun, or #ent_sun/code for one voice (afd-card.js sendVoiceBtn).
   // No id can hold a "/", so splitting is safe.
   let s=""; try{ s=decodeURIComponent(raw).trim(); }catch(_){ s=raw.trim(); }
   const [id, voice] = s.split("/");
   if(!id) return false;
+  voiceUnheard = !!voice;
   openEntry(id, voice); return true;
 }
 

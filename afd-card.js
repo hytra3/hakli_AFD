@@ -418,12 +418,6 @@ async function listPlayable(entryId, opts){
     docs = got.filter(d => d && d.exists() && (d.data().allowPlayback === true
                                                || (CFG.user() && d.data().uid === CFG.user().uid)));
   }
-  // { movedFrom }: the voice that had this id on another card, before a steward
-  // moved it here — an old link to it still finds it
-  else if(opts && opts.movedFrom){
-    docs = await getDocs(query(recsCol, where("allowPlayback","==",true), where("refiledFrom.recordingId","==",opts.movedFrom), limit(1)))
-      .then(s => s.docs).catch(e => { if(isNetErr(e)) _offlineMiss.add(entryId); return []; });
-  }
   else try{
     const [pub, mine] = await Promise.all([
       publicVoices(recsCol, after),
@@ -478,7 +472,7 @@ async function listPlayable(entryId, opts){
   out.next = next;
   // With signal: a voice kept on the phone that's no longer in this word's
   // public list (withdrawn, erased) — and isn't the viewer's own — goes.
-  if(!after && !ids && !(opts && opts.movedFrom) && !_offlineMiss.has(entryId) && docs.length === out.length)
+  if(!after && !ids && !_offlineMiss.has(entryId) && docs.length === out.length)
     forgetGone(entryId, out.map(r => r.recordingId), !next);
   // Overlay contributor identity: a "known" steward's own (non-proxied) voices
   // get their photo, or a name monogram if they set no picture. Cache dedupes
@@ -907,9 +901,21 @@ function flagBtn(rec, gone){
   return b;
 }
 
+/* A voice's short code for a link. A recording's own id spells out its speaker's
+   code and the time it was made, and a link stays in people's chats, so the link
+   carries this instead (12-30). The card finds the voice by coding the ones it
+   lists. 53 bits (cyrb53), base 36. */
+function voiceCode(id){
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for(let i=0;i<id.length;i++){ const c=id.charCodeAt(i); a=Math.imul(a^c, 2654435761); b=Math.imul(b^c, 1597334677); }
+  a = Math.imul(a^(a>>>16), 2246822507) ^ Math.imul(b^(b>>>13), 3266489909);
+  b = Math.imul(b^(b>>>16), 2246822507) ^ Math.imul(a^(a>>>13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a>>>0)).toString(36);
+}
+
 /* Send ONE voice (12-30): a grandchild sending a cousin their grandparent's own
    take, not just the word's first voice. It goes as a link to that voice
-   (index.html#ent_…/recordingId), never as a file: a link plays only while the
+   (index.html#ent_…/code, see voiceCode), never as a file: a link plays only while the
    speaker still shares the voice, a file in someone's chat can't be taken back.
    The message names the word, never the speaker. Someone else's voice (or one
    recorded for someone else) first asks whether the speaker has been asked. */
@@ -1392,7 +1398,7 @@ function slotSection(labelKey, type, entryId, recs, thumbEl, playBtn, setUrl){
 
 /* ---- share a word (to recruit speakers) ----------------------------------
    A word is already a link (index.html#ent_…), and so is one voice on it
-   (#ent_…/recordingId), so sharing is just a message around the link: the
+   (#ent_…/code), so sharing is just a message around the link: the
    phone's share sheet where there is one (WhatsApp, SMS…), else straight to
    WhatsApp. The words of the message follow the reader's tier: auto sends
    Arabic then English, script and sound send Arabic. A word nobody can hear yet
@@ -1402,7 +1408,7 @@ function slotSection(labelKey, type, entryId, recs, thumbEl, playBtn, setUrl){
    on after the speaker takes their voice back, and people agree to be heard in
    the app. */
 async function sendLink(entryId, voice, meta, keyFor, mode){
-  const url = new URL("index.html#" + encodeURIComponent(entryId) + (voice ? "/" + encodeURIComponent(voice) : ""), location.href).href;
+  const url = new URL("index.html#" + encodeURIComponent(entryId) + (voice ? "/" + voiceCode(voice) : ""), location.href).href;
   const line = (lang) => {
     const w = lang === "ar" ? (meta.glossAr || meta.gloss) : (meta.gloss || meta.glossAr);
     return AFDCore.STRINGS[keyFor(w)][lang].split("{w}").join(w || "");
@@ -1585,6 +1591,7 @@ async function entryCard(res, lead){
   });
 
   let currentUrl=null, firstPlayable=null, detailP=null;
+  let playSent=null, sentHeard=null;       // a voice this card was opened for (res.voice)
   const setUrl = (u)=>{ currentUrl = u; };
 
   // Detail (voices, slots, playback) is EXPENSIVE — listPlayable resolves a Storage
@@ -1625,21 +1632,38 @@ async function entryCard(res, lead){
     if(currentUrl==null) currentUrl = firstPlayable;
     applyBox(thumbEl, CFG.mode(), wordRecs.length?wordRecs:recs);   // now paint the sound-shape in sound tier
     feedback(res.entryId, meta, recs, detail, hc);
-    // Opened from a link to one voice (sendVoiceBtn): that voice sits at the top,
-    // and the card's big ▶ plays it. Taken back since, hidden or erased: say it
-    // isn't available any more (not why, and not whose), over the rest of the word.
+    // Opened from a link to one voice (sendVoiceBtn): that voice sits at the top
+    // with one big Listen button, in place of the card's own ▶. Taken back since,
+    // hidden or erased: say it isn't available any more (not why, and not whose),
+    // over the rest of the word.
     if(res.voice){
-      const isIt = r => r.recordingId===res.voice || r.cameFrom===res.voice;
+      const isIt = r => [r.recordingId, r.cameFrom].some(id => id && (voiceCode(id)===res.voice || id===res.voice));
       let sent = recs.find(isIt);
-      if(!sent) sent = (await listPlayable(res.entryId, { ids:[res.voice] }))[0];
-      if(!sent) sent = (await listPlayable(res.entryId, { movedFrom:res.voice }))[0];   // joined here from another card
+      for(let at = recs.next; !sent && at; ){              // an older voice: look through the later pages
+        const page = await listPlayable(res.entryId, { after: at });
+        sent = page.find(isIt); at = page.next;
+      }
       if(sent){
         const box=document.createElement("div"); box.className="sent-voice";
-        box.innerHTML=`<p class="sent-lab">${biLabel("send.voice.got")}</p>`;
+        box.innerHTML=`<p class="sent-lab">${biLabel("send.voice.got")}</p>`+
+          `<button type="button" class="sent-play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`+
+          `${CFG.mode()==="sound" ? "" : `<span>${biLabel("welcome.listen")}</span>`}</button>`;
+        const listen = box.querySelector(".sent-play");
+        listen.setAttribute("aria-label", playLabel(sent));
+        const play = ()=>{ playInto(listen, sent.url, null, sent.type); return audioEl; };
+        listen.addEventListener("click", play);
+        box.addEventListener("click", ()=>{ listen.classList.remove("waiting"); if(sentHeard) sentHeard(); });
         sent.word = meta;
-        box.appendChild(buildVoiceRow(sent, thumbEl, playBtn, setUrl, ()=>box.remove()));
+        box.appendChild(buildVoiceRow(sent, thumbEl, listen, setUrl, ()=>box.remove()));
         detail.appendChild(box);
+        el.classList.add("has-sent");
         currentUrl = firstPlayable = sent.url;
+        // Try to play it on opening. A phone usually refuses sound on a page
+        // nobody has touched yet; then the button pulses until it is tapped.
+        playSent = (heard)=>{
+          sentHeard = heard; listen.classList.add("waiting");
+          play().addEventListener("playing", ()=>{ listen.classList.remove("waiting"); heard(); }, { once:true });
+        };
       }else if(!voicesOffline(res.entryId)){
         const gone=document.createElement("div"); gone.className="novoice sent-gone"; gone.setAttribute("role","status");
         gone.innerHTML=`<span>${AFDCore.tHTML("send.voice.gone", CFG.mode())}</span>`;
@@ -1789,7 +1813,7 @@ async function entryCard(res, lead){
   // joined into another card by a steward (#6): out of sight like a removed one,
   // and movedTo points at the survivor so a deep link can follow the pointer.
   return { el, playBtn, removed: !!(meta.removedAt || meta.hiddenAt || meta.heldAt || meta.mergedInto),
-           movedTo: meta.mergedInto || null,
+           movedTo: meta.mergedInto || null, playSent,
            missing: known===false && !localWord(res.entryId), get firstPlayable(){ return firstPlayable; } };
 }
 
