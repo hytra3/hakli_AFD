@@ -93,7 +93,7 @@ function lab(key, mode, withIcon, vars){
   if(mode === "sound") return esc(s.icon || fill(s.ar || key));
   const ic = withIcon && s.icon ? esc(s.icon) + " " : "";
   let h = `<span dir="rtl">${ic}${esc(fill(s.ar || s.en || key))}</span>`;
-  if(mode === "bridge" && s.en && s.en !== s.ar) h += `<small class="sub">${esc(fill(s.en))}</small>`;
+  if(mode === "bridge" && s.en && s.en !== s.ar) h += `<small class="sub"><bdi dir="ltr">${esc(fill(s.en))}</bdi></small>`;
   return h;
 }
 

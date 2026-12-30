@@ -1766,6 +1766,14 @@ talking *about* the word — use, a story, another form — in **any language**.
   them. A test fails if a page starts using one again: take it out of `RETIRED` then.
 - The Arabic for `warm.*` and `ptool.*` is a draft and needs review. No rules change.
 
+## English inside the Arabic page (2026-12-30)
+- An English line set in a right-to-left page drew its full stop or question mark at the wrong end. The
+  shared builders (`tHTML`, `askHTML`, the card's pairs, the find hint) now wrap English in
+  `<bdi dir="ltr">`, which leaves the line's alignment alone. New bilingual markup should do the same;
+  `strayMarks()` in test/browser/lib.mjs finds any that don't.
+- The recorder's two hand-over sheets (withdraw, spoken consent) showed only English in the bilingual
+  display. The speaker reads them on someone else's phone, so they lead with Arabic now.
+
 ## Send one voice (2026-12-30)
 - **Every voice other people can hear has its own "send this voice".** It answers the likeliest first
   use: a grandchild sending a cousin their grandparent's own take, not just the word's first voice.

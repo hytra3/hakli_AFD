@@ -848,7 +848,7 @@ function playLabel(rec){
 // A label or button in the card's style: Arabic first with small English in the
 // bilingual mode, like every other page (12-30; it used to be English first),
 // else the display mode's own text (as AFDCore.t gives it).
-function biPair(s){ return '<span class="ar">'+escapeHtml(s.ar)+'</span> <span class="en">'+escapeHtml(s.en)+'</span>'; }
+function biPair(s){ return '<span class="ar">'+escapeHtml(s.ar)+'</span> <span class="en"><bdi dir="ltr">'+escapeHtml(s.en)+'</bdi></span>'; }
 function biLabel(key){
   const m=CFG.mode(), s=(AFDCore.STRINGS||{})[key];
   if(m==="bridge" && s && s.ar) return biPair(s);
@@ -1449,7 +1449,7 @@ function feedback(entryId, meta, recs, detail, hc){
   else if(others.size > 1){
     const x = AFDCore.STRINGS["card.fb.othersN"], n = String(others.size);
     const ar = `<span class="bi-ar" dir="rtl">${escapeHtml(x.ar.split("{n}").join(n))}</span>`;
-    html = m==="bridge" ? ar + `<small class="sub">${escapeHtml(x.en.split("{n}").join(n))}</small>` : ar;
+    html = m==="bridge" ? ar + `<small class="sub"><bdi dir="ltr">${escapeHtml(x.en.split("{n}").join(n))}</bdi></small>` : ar;
   }
   else if(creator && mine.some(r => r.consent==="public")) html = AFDCore.tHTML("card.fb.first", m);
   if(html){

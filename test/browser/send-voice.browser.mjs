@@ -2,7 +2,7 @@
 // voice"; it goes as a link to that voice, and the link opens the word with that
 // voice on top. Withdrawn, hidden or erased since: the link plays nothing.
 import fs from "node:fs";
-import { ROOT, serve, launch, newPage, ok, scenario, finish, SHOTS } from "./lib.mjs";
+import { ROOT, serve, launch, newPage, strayMarks, ok, scenario, finish, SHOTS } from "./lib.mjs";
 
 // the page's own voiceCode(), so links here are made the way the app makes them
 const voiceCode = new Function(/function voiceCode\(id\)\{[\s\S]*?\n\}/.exec(fs.readFileSync(ROOT + "/afd-card.js", "utf8"))[0] + "; return voiceCode;")();
@@ -46,6 +46,8 @@ await scenario("pick a voice, be reminded to ask, send its link", async ()=>{
   await page.waitForSelector(".afd-ask");
   const q = await page.innerText(".afd-ask");
   ok("asks first: have you asked the speaker? Arabic, then English", /هل استأذنت/.test(q) && /Have you asked the speaker/.test(q), q);
+  const stray = await strayMarks(page);
+  ok("the English question mark and full stops sit at the end of the English", !stray.length, stray.join(" | "));
   if(SHOTS) await page.screenshot({ path:SHOTS + "/send-ask.png" });
   await page.click(".ask-no"); await page.waitForTimeout(150);
   ok("'Not now' sends nothing", (await shared(page)).length === 0);
