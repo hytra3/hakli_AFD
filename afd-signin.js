@@ -182,7 +182,7 @@ export function mountSignIn(host, opts){
       const ar = fillLinks(x.ar, "سياسة الخصوصية", "شروط الخدمة");
       // the English line only where the page's own labels carry English too
       const bilingual = /class="sub"/.test(L("add.auth.phone"));
-      note.innerHTML = `<span class="bi-ar" dir="rtl">${ar}</span>` + (bilingual ? `<small class="sub">${en}</small>` : "");
+      note.innerHTML = `<span class="bi-ar" dir="rtl">${ar}</span>` + (bilingual ? `<small class="sub"><bdi dir="ltr">${en}</bdi></small>` : "");
     }
   }
   repaint();

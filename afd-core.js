@@ -1405,6 +1405,9 @@ window.AFDCore = (function(){
     return String(x).replace(/[&<>"]/g, c =>
       ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
   }
+  // English inside an Arabic (right-to-left) page: <bdi dir="ltr"> keeps its full
+  // stops and question marks at its own end, and leaves the line's alignment alone.
+  function enHTML(t){ return `<bdi dir="ltr">${escHtml(t)}</bdi>`; }
   function tHTML(key, mode){
     const s = STRINGS[key];
     if(!s) return escHtml(key);                       // missing key shows itself
@@ -1416,7 +1419,7 @@ window.AFDCore = (function(){
     // auto → Arabic primary + English subtitle
     if(!s.ar) return escHtml(s.en);                   // no Arabic yet → English alone
     let html = `<span class="bi-ar" dir="rtl">${escHtml(s.ar)}</span>`;
-    if(s.en && s.en !== s.ar) html += `<small class="sub">${escHtml(s.en)}</small>`;
+    if(s.en && s.en !== s.ar) html += `<small class="sub">${enHTML(s.en)}</small>`;
     return html;
   }
 
@@ -1813,7 +1816,7 @@ window.AFDCore = (function(){
     const s = (key && typeof key === "object") ? key : STRINGS[key]; if(!s) return escHtml(key);
     const ar = fillVars(s.ar || s.en, vars), en = s.en ? fillVars(s.en, vars) : "";
     let h = `<span dir="rtl">${escHtml(ar)}</span>`;
-    if(mode === "bridge" && en && en !== ar) h += `<small class="sub">${escHtml(en)}</small>`;
+    if(mode === "bridge" && en && en !== ar) h += `<small class="sub">${enHTML(en)}</small>`;
     return h;
   }
   function ask(o){

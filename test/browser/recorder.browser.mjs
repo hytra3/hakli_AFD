@@ -1,7 +1,7 @@
 // The recorder's step 3: the card's slots choose what is recorded (the old
 // Word / Sentence / Meaning tabs are gone), choosing a slot is not a step in
 // the history, and the instructions and readout come from the shared table.
-import { ROOT, serve, launch, newPage, ok, scenario, finish, shot } from "./lib.mjs";
+import { ROOT, serve, launch, newPage, strayMarks, ok, scenario, finish, shot } from "./lib.mjs";
 
 const srv = await serve(ROOT);
 const browser = await launch();
@@ -112,6 +112,24 @@ await scenario("arrows beside the word counter step through words while recordin
   await page.click("#listenOnlyBtn"); await page.waitForSelector("#recorder:not(.hidden)", { timeout:5000 }); await page.waitForTimeout(500);
   ok("not in listening mode (it has its own Previous / Next row)", !(await nav()).shown);
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
+  await ctx.close();
+});
+
+for(const m of ["bridge","script"]) await scenario(m+": the hand-over sheets speak Arabic first", async ()=>{
+  const { page, ctx, state } = await newPage(browser, srv.url, { fs:FS, user:USER });
+  await ctx.addInitScript(mode(m));
+  await page.goto(srv.url + "/recorder.html"); await page.waitForTimeout(1200);
+  for(const [name, go, id, en] of [["withdraw", "openWithdrawProof", "#wdProof", "asks to withdraw"], ["consent", "openGrantProof", "#grantProof", "consent"]]){
+    await page.evaluate((go)=> window.eval(go)("uTest1", "<b>x"), go); await page.waitForTimeout(400);
+    const look = ()=> page.evaluate((id)=> [...document.querySelectorAll(id+" h2, "+id+" .ask, "+id+" button")].filter(b=>b.getClientRects().length).map(b=>b.innerText.trim()), id);
+    const a = await look(); await shot(page, "sheet-"+name+"-"+m);
+    await page.evaluate((id)=> document.querySelector(id).classList.add("reviewing"), id); const b = await look(); await shot(page, "sheet-"+name+"-review-"+m);
+    const all = [...a, ...b], stray = await strayMarks(page, id);
+    ok(m+", "+name+": every line starts in Arabic"+(m==="bridge" ? ", English under it" : ", no English"), all.length >= 8 && all.every(t => /^[\u0600-\u06ff<]/.test(t) && (/[A-Za-z]{3}/.test(t.replace("<b>x","")) === (m==="bridge"))), JSON.stringify(all));
+    ok(m+", "+name+": English punctuation at its own end; a code can't add markup", !stray.length && !(await page.$(id+" h2 b")), stray.join(" | "));
+    await page.evaluate((id)=> document.querySelector(id).classList.remove("open","reviewing"), id);
+  }
+  ok(m+": no page errors", !state.errors.length, state.errors.join(" | "));
   await ctx.close();
 });
 

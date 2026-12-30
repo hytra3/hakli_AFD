@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="Hakli — Audio First Dictionary">
 <meta property="og:url" content="https://hakli.app/">
 <meta property="og:title" content="الحَكلي · Hakli — Audio First Dictionary">
-<meta property="og:description" content="قاموسٌ صوتيّ للغة الحَكلي — تُسمَع وتُحفَظ بأصوات أهلها. · An audio-first dictionary for the Hakli language, heard and kept in its own voices.">
+<meta property="og:description" content="قاموسٌ صوتيّ للغة الحَكلي — تُسمَع وتُحفَظ بأصوات أهلها. · An audio-first dictionary for the Hakli language, heard and kept in its own voices.‎">
 <meta property="og:image" content="https://hakli.app/og-hakli-v2.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -1042,7 +1042,7 @@ async function applyTyped(){
   typedLast = n;                                   // counted once, when the typing closes (usage counts)
   if(ask) ask.style.display = "none"; if(empty) empty.style.display = "none";
   typeCount.innerHTML = n ? escapeHtml(AFDCore.tf("find.type.count", displayMode, { n }))
-                          : `<a href="add.html">${escapeHtml(AFDCore.t("find.type.none", displayMode))}</a>`;
+                          : `<a href="add.html" dir="auto">${escapeHtml(AFDCore.t("find.type.none", displayMode))}</a>`;
 }
 function paintTypeLabels(){
   const L = AFDCore.t("find.type", displayMode);
@@ -1332,7 +1332,7 @@ function paintHint(){
   // Audio-first tiers (sound / script) speak to non-readers in Arabic; the
   // bilingual mode says it in Arabic with the English beneath, like every page.
   if(displayMode!=="bridge" && s.ar) hint.innerHTML = `<span class="ar solo">${escapeHtml(s.ar)}</span>`;
-  else if(s.ar) hint.innerHTML = `<span class="ar">${escapeHtml(s.ar)}</span> <span class="en">${escapeHtml(s.en||"")}</span>`;
+  else if(s.ar) hint.innerHTML = `<span class="ar">${escapeHtml(s.ar)}</span> <span class="en"><bdi dir="ltr">${escapeHtml(s.en||"")}</bdi></span>`;
   else hint.textContent = s.en||"";
   if(h.code){ const c=document.createElement("span"); c.className="code"; c.textContent=h.code; hint.appendChild(c); }
 }
@@ -1385,7 +1385,8 @@ function showResults(){
 function banner(msg){
   let b=document.querySelector(".banner");
   if(!b){ b=document.createElement("div"); b.className="banner"; document.querySelector("main").prepend(b); }
-  b.textContent=msg;
+  const t=document.createElement("bdi"); t.textContent=msg;      // English or Arabic, its full stop stays at its own end
+  b.replaceChildren(t);
 }
 
 

@@ -193,7 +193,7 @@ h1 .sub{font-size:15px}
 .check .sub{font-size:13px}
 .check .note-sm{display:block;font-size:13px;opacity:.75;margin-top:4px}
 .stepdots .sub{display:inline;margin:0;font-size:13px}
-.rec .sub, #wdRecBtn .sub{color:rgba(255,255,255,.88)}
+.rec .sub, #wdRecBtn .sub, #grantRecBtn .sub, .wd-erase.armed .sub{color:rgba(255,255,255,.88)}
 /* Long Arabic NOTES read as proper RTL paragraphs (right-aligned); the English
    subtitle keeps its own LTR, left-aligned flow — standard bilingual convention.
    :has(.bi-ar) scopes this to bilingual notes only, so English-only notes
@@ -287,7 +287,7 @@ input:focus,select:focus{outline:2px solid var(--frank);outline-offset:1px;borde
 .rec.recording{background:var(--alert);box-shadow:0 10px 26px rgba(163,59,42,.30)}
 .rec .dot{
   display:inline-block;width:11px;height:11px;border-radius:50%;
-  background:#fff;margin-right:9px;vertical-align:middle
+  background:#fff;margin-inline-end:9px;vertical-align:middle
 }
 .rec.recording .dot{animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
@@ -386,7 +386,7 @@ input:focus,select:focus{outline:2px solid var(--frank);outline-offset:1px;borde
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #wdProof .wd-rec.recording{background:var(--alert);box-shadow:0 10px 26px rgba(163,59,42,.30)}
 #wdProof .wd-rec .dot{display:inline-block;width:11px;height:11px;border-radius:50%;
-  background:#fff;margin-right:9px;vertical-align:middle}
+  background:#fff;margin-inline-end:9px;vertical-align:middle}
 #wdProof .wd-rec.recording .dot{animation:pulse 1.1s ease-in-out infinite}
 #wdProof .wd-rec .timer{display:block;font-family:var(--mono);font-size:13px;font-weight:400;opacity:.85;margin-top:3px}
 #wdProof .wd-review{margin-top:14px;display:none}
@@ -415,7 +415,7 @@ input:focus,select:focus{outline:2px solid var(--frank);outline-offset:1px;borde
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #grantProof .wd-rec.recording{background:var(--alert);box-shadow:0 10px 26px rgba(163,59,42,.30)}
 #grantProof .wd-rec .dot{display:inline-block;width:11px;height:11px;border-radius:50%;
-  background:#fff;margin-right:9px;vertical-align:middle}
+  background:#fff;margin-inline-end:9px;vertical-align:middle}
 #grantProof .wd-rec.recording .dot{animation:pulse 1.1s ease-in-out infinite}
 #grantProof .wd-rec .timer{display:block;font-family:var(--mono);font-size:13px;font-weight:400;opacity:.85;margin-top:3px}
 #grantProof .wd-review{margin-top:14px;display:none}
@@ -1459,22 +1459,25 @@ $("withdrawSpeaker").onclick=async ()=>{
    the blob to window.AFD.withdrawWithProof to upload + withdraw. Kept apart
    from the corpus recorder: a consent utterance is not a corpus atom — no QC
    gate, no rep count, no dedup. */
+// The words of the two hand-over sheets (withdraw, consent): the speaker reads
+// these on someone else's phone, so Arabic leads in the bilingual display too.
+const proofHTML = (key, vars)=> fill(AFDCore.tHTML(key, dispMode), Object.fromEntries(Object.entries(vars||{}).map(([k,v])=>[k, AFDCore.escHtml(v)])));
 const wd = {
   el:$("wdProof"), uid:null, spk:null, stream:null, rec:null, chunks:[],
   blob:null, recording:false, t0:0, timer:null, busy:false, armed:false, armTimer:null
 };
 function wdText(){
-  $("wdTitle").textContent   = AFDCore.t("withdraw.proof.title",dispMode).split("{spk}").join(wd.spk||"");
-  $("wdAsk").textContent     = AFDCore.t("withdraw.proof.ask",dispMode);
-  $("wdPlayBtn").textContent = AFDCore.t("withdraw.proof.play",dispMode);
-  $("wdAgainBtn").textContent= AFDCore.t("withdraw.proof.again",dispMode);
-  $("wdConfirmBtn").textContent=AFDCore.t("withdraw.proof.confirm",dispMode);
-  $("wdCancelBtn").textContent = AFDCore.t("withdraw.proof.cancel",dispMode);
+  $("wdTitle").innerHTML   = proofHTML("withdraw.proof.title", { spk:wd.spk||"" });
+  $("wdAsk").innerHTML     = proofHTML("withdraw.proof.ask");
+  $("wdPlayBtn").innerHTML = proofHTML("withdraw.proof.play");
+  $("wdAgainBtn").innerHTML= proofHTML("withdraw.proof.again");
+  $("wdConfirmBtn").innerHTML=proofHTML("withdraw.proof.confirm");
+  $("wdCancelBtn").innerHTML = proofHTML("withdraw.proof.cancel");
   wdDisarmErase();
   wdIdleBtn();
 }
 function wdIdleBtn(){
-  $("wdRecBtn").innerHTML = '<span class="dot"></span>'+AFDCore.t("withdraw.proof.hold",dispMode);
+  $("wdRecBtn").innerHTML = '<span class="dot"></span>'+proofHTML("withdraw.proof.hold");
 }
 async function openWithdrawProof(uid, spk){
   wd.uid=uid; wd.spk=spk; wd.blob=null; wd.chunks=[]; wd.busy=false;
@@ -1484,7 +1487,7 @@ async function openWithdrawProof(uid, spk){
   try{
     const s = await AFDCore.openStream();     // single recording protocol
     wd.stream = s.stream;
-  }catch(e){ $("wdStatus").textContent=AFDCore.t("withdraw.proof.mic",dispMode); }
+  }catch(e){ $("wdStatus").innerHTML=proofHTML("withdraw.proof.mic"); }
 }
 function closeWithdrawProof(){
   wd.el.classList.remove("open","reviewing");
@@ -1539,7 +1542,7 @@ function wdDisarmErase(){
   wd.armed=false;
   const b=$("wdEraseBtn");
   b.classList.remove("armed");
-  b.textContent=AFDCore.t("withdraw.proof.erase",dispMode);
+  b.innerHTML=proofHTML("withdraw.proof.erase");
   if(wd.armTimer){ clearTimeout(wd.armTimer); wd.armTimer=null; }
 }
 async function wdApply(mode){
@@ -1547,7 +1550,7 @@ async function wdApply(mode){
   wd.busy=true;
   const spk=wd.spk, uid=wd.uid, erasing=(mode==="deleted");
   ["wdConfirmBtn","wdAgainBtn","wdCancelBtn","wdEraseBtn"].forEach(id=>{ $(id).disabled=true; });
-  $("wdStatus").innerHTML=AFDCore.dotsHTML()+AFDCore.escHtml(AFDCore.t("withdraw.proof.saving",dispMode));
+  $("wdStatus").innerHTML=AFDCore.dotsHTML()+proofHTML("withdraw.proof.saving");
   try{
     const n=await window.AFD.withdrawWithProof(uid, spk, wd.blob, mode);
     closeWithdrawProof();
@@ -1557,7 +1560,7 @@ async function wdApply(mode){
     AFDCore.notice(key, { mode:dispMode, kind:"ok", vars:{ n, spk } });
   }catch(e){
     console.warn("[AFD] withdrawWithProof", mode, e);
-    $("wdStatus").textContent=AFDCore.t("withdraw.proof.err",dispMode);
+    $("wdStatus").innerHTML=proofHTML("withdraw.proof.err");
   }finally{
     wd.busy=false;
     ["wdConfirmBtn","wdAgainBtn","wdCancelBtn","wdEraseBtn"].forEach(id=>{ $(id).disabled=false; });
@@ -1570,7 +1573,7 @@ $("wdEraseBtn").onclick=()=>{
     wd.armed=true;
     const b=$("wdEraseBtn");
     b.classList.add("armed");
-    b.textContent=AFDCore.t("withdraw.proof.erase.confirm",dispMode);
+    b.innerHTML=proofHTML("withdraw.proof.erase.confirm");
     wd.armTimer=setTimeout(wdDisarmErase, 4000);
     return;
   }
@@ -1610,16 +1613,16 @@ const gr = {
   blob:null, recording:false, t0:0, timer:null, busy:false
 };
 function grText(){
-  $("grantTitle").textContent    = AFDCore.t("grant.proof.title",dispMode).split("{spk}").join(gr.spk||"");
-  $("grantAsk").textContent      = AFDCore.t("grant.proof.ask",dispMode);
-  $("grantPlayBtn").textContent  = AFDCore.t("grant.proof.play",dispMode);
-  $("grantAgainBtn").textContent = AFDCore.t("grant.proof.again",dispMode);
-  $("grantConfirmBtn").textContent=AFDCore.t("grant.proof.confirm",dispMode);
-  $("grantCancelBtn").textContent= AFDCore.t("grant.proof.cancel",dispMode);
+  $("grantTitle").innerHTML    = proofHTML("grant.proof.title", { spk:gr.spk||"" });
+  $("grantAsk").innerHTML      = proofHTML("grant.proof.ask");
+  $("grantPlayBtn").innerHTML  = proofHTML("grant.proof.play");
+  $("grantAgainBtn").innerHTML = proofHTML("grant.proof.again");
+  $("grantConfirmBtn").innerHTML=proofHTML("grant.proof.confirm");
+  $("grantCancelBtn").innerHTML= proofHTML("grant.proof.cancel");
   grIdleBtn();
 }
 function grIdleBtn(){
-  $("grantRecBtn").innerHTML = '<span class="dot"></span>'+AFDCore.t("grant.proof.hold",dispMode);
+  $("grantRecBtn").innerHTML = '<span class="dot"></span>'+proofHTML("grant.proof.hold");
 }
 async function openGrantProof(uid, spk){
   gr.uid=uid; gr.spk=spk; gr.blob=null; gr.chunks=[]; gr.busy=false;
@@ -1629,7 +1632,7 @@ async function openGrantProof(uid, spk){
   try{
     const s = await AFDCore.openStream();     // single recording protocol
     gr.stream = s.stream;
-  }catch(e){ $("grantStatus").textContent=AFDCore.t("grant.proof.mic",dispMode); }
+  }catch(e){ $("grantStatus").innerHTML=proofHTML("grant.proof.mic"); }
 }
 function closeGrantProof(){
   gr.el.classList.remove("open","reviewing");
@@ -1678,7 +1681,7 @@ async function grApply(){
   if(gr.busy || !gr.blob) return;
   gr.busy=true; const spk=gr.spk, uid=gr.uid;
   ["grantConfirmBtn","grantAgainBtn","grantCancelBtn"].forEach(id=>{ $(id).disabled=true; });
-  $("grantStatus").innerHTML=AFDCore.dotsHTML()+AFDCore.escHtml(AFDCore.t("grant.proof.saving",dispMode));
+  $("grantStatus").innerHTML=AFDCore.dotsHTML()+proofHTML("grant.proof.saving");
   try{
     await window.AFD.grantWithProof(uid, spk, gr.blob);
     grantProofFor.add(spk);
@@ -1687,7 +1690,7 @@ async function grApply(){
     const n=$("grantNote"); if(n){ n.classList.remove("warn"); n.innerHTML=biHTML("grant.proof.saved"); }
   }catch(e){
     console.warn("[AFD] grantWithProof", e);
-    $("grantStatus").textContent=AFDCore.t("grant.proof.err",dispMode);
+    $("grantStatus").innerHTML=proofHTML("grant.proof.err");
   }finally{
     gr.busy=false;
     ["grantConfirmBtn","grantAgainBtn","grantCancelBtn"].forEach(id=>{ $(id).disabled=false; });
@@ -2960,7 +2963,7 @@ async function showCompare(word, mine){
                     (isRepType(mine.type)?" · "+mine.qc.bursts+" "+AFDCore.t("unit.reps",dispMode):""), "mine", true);
   }
   if(!others.length){
-    html += '<p class="note">'+AFDCore.t("clip.none",dispMode)+'</p>';
+    html += '<p class="note">'+AFDCore.tHTML("clip.none",dispMode)+'</p>';
   }else{
     others.forEach((o,i)=>{
       html += clipRow(AFDCore.t("clip.speaker",dispMode)+" "+(i+1),

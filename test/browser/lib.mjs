@@ -215,6 +215,21 @@ export async function newPage(browser, base, { matcher, fs:fsData, user, init, w
   return { ctx, page, state };
 }
 
+/* English lines whose last mark (. ? ! …) is drawn at the wrong end: what happens
+   to English set inside this right-to-left page without its own direction. */
+export const strayMarks = (page, sel="body")=> page.evaluate((sel)=>{
+  const out = [], root = document.querySelector(sel); if(!root) return ["no " + sel];
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while((n = w.nextNode())){
+    if(/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.parentElement.tagName)) continue;
+    const x = n.nodeValue, e = x.trimEnd().length;
+    if(e < 3 || !/[.?!:)…”]/.test(x[e-1]) || !/[A-Za-z]/.test(x) || /[\u0600-\u06ff]/.test(x)) continue;
+    const at = (i)=>{ const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i+1); return g.getBoundingClientRect(); };
+    const end = at(e-1), before = at(e-2);
+    if(end.width && before.width && Math.abs(end.top-before.top) < 4 && end.left < before.left - .5) out.push(x.trim().slice(0, 80));
+  }
+  return out; }, sel);
+
 export async function hold(page, sel="#mic", ms=900){
   await page.dispatchEvent(sel, "pointerdown", { pointerId:1, pointerType:"touch", isPrimary:true, bubbles:true });
   await page.waitForTimeout(ms);
