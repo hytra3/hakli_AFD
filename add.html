@@ -384,7 +384,7 @@ import { getStorage, ref, uploadBytes, getMetadata, getDownloadURL }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 import { uploadClip, instanceLang } from "./afd-upload.js?v=b1216c";
 import { startAppCheck, appCheckHeaders } from "./afd-appcheck.js?v=b1216c";
-import { initCard, withdrawSpeaker, shareEntry, shareFlow, voiceFile, voiceFace, listPlayable } from "./afd-card.js?v=b1216c";
+import { initCard, withdrawSpeaker, shareEntry, voiceFace, listPlayable } from "./afd-card.js?v=b1216c";
 import { mountSignIn, finishEmailLink, signInSheet } from "./afd-signin.js?v=b1216c";
 
 const firebaseConfig = window.AFDInstance.firebase;   // afd-instance.js
@@ -1259,15 +1259,12 @@ async function share(){
     $("doneMsg").innerHTML = bi(up.joined ? (up.public ? "add.dup.done" : "add.done.private")
                                           : (up.public ? "add.done.public" : "add.done.private"));
     $("doneSee").href = "index.html#"+encodeURIComponent(draft.entryId);
-    // Send this very word to family. Only once others can hear it: a hidden
-    // word's link would show them nothing. Captured now — the draft goes below.
-    const shareArgs = [draft.entryId, up.joined ? (draft.joinMeta || {}) : { pic: draft.pic, glossAr: draft.glossAr.trim() }, true];
+    // Send this very word to family, opening on the voice just recorded. Only
+    // once others can hear it: a hidden word's link would show them nothing.
+    // Captured now — the draft goes below.
+    const shareArgs = [draft.entryId, up.joined ? (draft.joinMeta || {}) : { pic: draft.pic, glossAr: draft.glossAr.trim() }, true, MODE, up.wordId];
     $("doneShare").hidden = !up.public;
-    // their own voice, from the phone, ready before the tap (see voiceFile)
-    let voiceReady = null;
-    if(up.public && draft.word && draft.word.blob) voiceFile(draft.word.blob).then(f => { voiceReady = f; });
-    $("doneShare").onclick = shareFlow(...shareArgs, MODE, ()=> voiceReady,
-      (state)=>{ $("doneShare").innerHTML = bi(state==="link" ? "card.share.link" : "card.share"); });
+    $("doneShare").onclick = ()=> shareEntry(...shareArgs);
     $("doneSee").hidden = false;
     show("done");
     await clearDraft();

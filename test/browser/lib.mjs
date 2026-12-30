@@ -93,7 +93,7 @@ export async function getDocs(q){ const pre = q.__p.join("/") + "/"; LOG.push("l
     if(c.k==="limit") lim = c.n;
     if(c.k==="startAfter") after = c.id;
     if(c.k==="orderBy") ord = c;
-    if(c.k==="where"){ docs = docs.filter(d=>{ const x=(d.data()||{})[c.f];
+    if(c.k==="where"){ docs = docs.filter(d=>{ const x=String(c.f).split(".").reduce((o,k)=> o==null ? undefined : o[k], d.data()||{});
       return c.op==="==" ? x===c.v : c.op==="in" ? c.v.includes(x) : c.op==="!=" ? x!==c.v : true; }); }
   }
   if(ord){

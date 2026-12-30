@@ -413,9 +413,16 @@ async function listPlayable(entryId, opts){
   // this viewer may not hear (withdrawn, hidden) is refused by the rules and skipped.
   const ids = (opts && Array.isArray(opts.ids)) ? opts.ids : null;
   if(ids){
-    const got = await Promise.all(ids.map(id => getDoc(doc(recsCol, id)).catch(() => null)));
+    const got = await Promise.all(ids.map(id => getDoc(doc(recsCol, id))
+      .catch(e => { if(isNetErr(e)) _offlineMiss.add(entryId); return null; })));   // no signal is not "gone"
     docs = got.filter(d => d && d.exists() && (d.data().allowPlayback === true
                                                || (CFG.user() && d.data().uid === CFG.user().uid)));
+  }
+  // { movedFrom }: the voice that had this id on another card, before a steward
+  // moved it here — an old link to it still finds it
+  else if(opts && opts.movedFrom){
+    docs = await getDocs(query(recsCol, where("allowPlayback","==",true), where("refiledFrom.recordingId","==",opts.movedFrom), limit(1)))
+      .then(s => s.docs).catch(e => { if(isNetErr(e)) _offlineMiss.add(entryId); return []; });
   }
   else try{
     const [pub, mine] = await Promise.all([
@@ -446,7 +453,9 @@ async function listPlayable(entryId, opts){
       if(!url){ _offlineMiss.add(entryId); return null; }
       saved = true;
     }
-    return { url, recordingId:d.id, entryId, uid:v.uid, speakerId:v.speakerId||null, viaAgent: v.viaAgent===true,
+    return { url, recordingId:d.id, entryId, uid:v.uid,
+             cameFrom: (v.refiledFrom && v.refiledFrom.recordingId) || null,   // its id before a steward moved it here
+             speakerId:v.speakerId||null, viaAgent: v.viaAgent===true,
              type: v.type || v.phase || "word",
              lang: v.lang || null,     // shown on voice notes, which may be in any language
              // What the viewer can act on is whether others can HEAR it. A take
@@ -469,7 +478,7 @@ async function listPlayable(entryId, opts){
   out.next = next;
   // With signal: a voice kept on the phone that's no longer in this word's
   // public list (withdrawn, erased) — and isn't the viewer's own — goes.
-  if(!after && !ids && !_offlineMiss.has(entryId) && docs.length === out.length)
+  if(!after && !ids && !(opts && opts.movedFrom) && !_offlineMiss.has(entryId) && docs.length === out.length)
     forgetGone(entryId, out.map(r => r.recordingId), !next);
   // Overlay contributor identity: a "known" steward's own (non-proxied) voices
   // get their photo, or a name monogram if they set no picture. Cache dedupes
@@ -898,6 +907,31 @@ function flagBtn(rec, gone){
   return b;
 }
 
+/* Send ONE voice (12-30): a grandchild sending a cousin their grandparent's own
+   take, not just the word's first voice. It goes as a link to that voice
+   (index.html#ent_…/recordingId), never as a file: a link plays only while the
+   speaker still shares the voice, a file in someone's chat can't be taken back.
+   The message names the word, never the speaker. Someone else's voice (or one
+   recorded for someone else) first asks whether the speaker has been asked. */
+function sendVoiceBtn(rec){
+  const b=document.createElement("button");
+  b.type="button"; b.className="vr-send";
+  b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>';
+  b.title=AFDCore.t("send.voice", CFG.mode()==="sound" ? "bridge" : CFG.mode());
+  b.setAttribute("aria-label", b.title);
+  b.addEventListener("click", async (e)=>{
+    e.stopPropagation();
+    const mode = CFG.mode();
+    if(!rec.mine || rec.viaAgent){
+      const go = await AFDCore.ask({ mode, face:flagFace(rec), titleKey:"send.voice.ask", subKey:"send.voice.sub",
+                                     yesKey:"send.voice.yes", yesIcon:"keep", noKey:"send.voice.no", noIcon:"none" });
+      if(!go) return;
+    }
+    await sendLink(rec.entryId, rec.recordingId, rec.word || {}, w => w ? "send.voice.msg" : "send.voice.msg0", mode);
+  });
+  return b;
+}
+
 function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
   const row=document.createElement("div");
   row.className="voice-row"; row.setAttribute("aria-pressed","false");
@@ -925,6 +959,8 @@ function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
   wireNoteLang(play, rec);                   // your own note: its pill changes the language
   row.appendChild(play);
 
+  const send = sendVoiceBtn(rec);              // only while other people can hear it
+  if(!rec.mine) row.appendChild(send);
   if(!rec.mine) row.appendChild(flagBtn(rec, ()=>{
     if(typeof onErased==="function") onErased();
     row.style.transition="opacity .25s ease"; row.style.opacity="0";
@@ -946,6 +982,7 @@ function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
     const status=document.createElement("span");
     status.className="vr-status";
     const paint=()=>{
+      send.hidden = rec.consent!=="public" || rec.held || rec.modHidden;
       // Held or hidden by a steward (10-26): say so, and don't offer Share —
       // the rules won't let it play until a steward decides. Erase stays.
       if(rec.held || rec.modHidden){
@@ -973,6 +1010,7 @@ function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
       ctl.disabled=false;
       if(ok){ if(rec.consent==="public") rec.neverShared=false; paint(); }
     });
+    controls.appendChild(send);
     controls.appendChild(ctl);
 
     /* Erase — right to erasure. There is NO client hard-delete: Firestore and
@@ -1024,6 +1062,7 @@ function buildVoices(container, recs, thumbEl, playBtn, setUrl){
     // one voice, someone else's: the avatar, with Report beside it (10-26)
     const solo=document.createElement("div"); solo.className="solo-voice";
     solo.appendChild(voiceAvatarBtn(recs[0], thumbEl, playBtn, setUrl));
+    solo.appendChild(sendVoiceBtn(recs[0]));
     solo.appendChild(flagBtn(recs[0], ()=>{ solo.remove(); showEmpty(); }));
     container.appendChild(solo); return;
   }
@@ -1352,147 +1391,30 @@ function slotSection(labelKey, type, entryId, recs, thumbEl, playBtn, setUrl){
 }
 
 /* ---- share a word (to recruit speakers) ----------------------------------
-   A word is already a link (index.html#ent_…), so sharing is just a message
-   around it: the phone's share sheet where there is one (WhatsApp, SMS…),
-   else straight to WhatsApp — the same pattern as add.html's "Invite a
-   friend". The words of the message follow the reader's tier: auto sends
-   Arabic then English, script and sound send Arabic. A word nobody can hear
-   yet asks for a first voice instead. (The link preview is the site's own
-   og image: static hosting never sees the #ent_ part, so it can't be per-word.) */
-async function shareEntry(entryId, meta, heard, mode, voice){
-  const url = new URL("index.html#" + encodeURIComponent(entryId), location.href).href;
-  const pic = meta.pic ? meta.pic + " " : "";
+   A word is already a link (index.html#ent_…), and so is one voice on it
+   (#ent_…/recordingId), so sharing is just a message around the link: the
+   phone's share sheet where there is one (WhatsApp, SMS…), else straight to
+   WhatsApp. The words of the message follow the reader's tier: auto sends
+   Arabic then English, script and sound send Arabic. A word nobody can hear yet
+   asks for a first voice instead. (The link preview is the site's own og image:
+   static hosting never sees the #ent_ part, so it can't be per-word.)
+   Always a link, never the audio itself (12-30): a file in someone's chat plays
+   on after the speaker takes their voice back, and people agree to be heard in
+   the app. */
+async function sendLink(entryId, voice, meta, keyFor, mode){
+  const url = new URL("index.html#" + encodeURIComponent(entryId) + (voice ? "/" + encodeURIComponent(voice) : ""), location.href).href;
   const line = (lang) => {
     const w = lang === "ar" ? (meta.glossAr || meta.gloss) : (meta.gloss || meta.glossAr);
-    const key = !w ? "card.share.heard0" : heard ? "card.share.heard" : "card.share.unheard";
-    return AFDCore.STRINGS[key][lang].split("{w}").join(w || "");
+    return AFDCore.STRINGS[keyFor(w)][lang].split("{w}").join(w || "");
   };
-  const text = pic + (mode === "bridge" ? line("ar") + "\n" + line("en") : line("ar"));
-  try{
-    // The voice itself, as a playable file, where the phone can share files:
-    // it lands in WhatsApp as audio that plays in the chat — no link to open
-    // first. The link rides in the text (some apps drop `url` beside files).
-    if(voice && navigator.canShare && navigator.canShare({ files:[voice] })){
-      await navigator.share({ files:[voice], text: text + "\n" + url }); return "file";
-    }
-    if(navigator.share){ await navigator.share({ text, url }); return "link"; }
-  }catch(e){ if(e && e.name === "AbortError") return null; }
+  const text = (meta.pic ? meta.pic + " " : "") + (mode === "bridge" ? line("ar") + "\n" + line("en") : line("ar"));
+  try{ if(navigator.share){ await navigator.share({ text, url }); return; } }
+  catch(e){ if(e && e.name === "AbortError") return; }
   window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank", "noopener");
-  return "link";
 }
-/* WhatsApp keeps no caption on an audio file, so the text and link sent with
-   the voice are dropped there. After a voice goes out, the button offers the
-   link as a second, optional tap ("Now send the link too") for two minutes —
-   a fresh tap, because a share sheet needs one. `paint(next)` relabels the
-   caller's button; returns the click handler. */
-function shareFlow(entryId, meta, heard, mode, getVoice, paint){
-  let next = "voice", timer = null;
-  const reset = () => { next = "voice"; clearTimeout(timer); paint("voice"); };
-  return async () => {
-    const how = await shareEntry(entryId, meta, heard, mode, next === "voice" ? getVoice() : null);
-    if(next === "link"){ if(how) reset(); return; }
-    if(how === "file"){ next = "link"; paint("link"); clearTimeout(timer); timer = setTimeout(reset, 120000); }
-  };
-}
-
-/* A voice as a file WhatsApp will take. WhatsApp plays AAC (.m4a), MP3, AMR and
-   Ogg/Opus — its own voice-note format — but NOT .wav or .webm ("Couldn't process
-   audio"). So:
-     • an iPhone take is already .m4a (AAC): shared as it is, untouched;
-     • anything else (Android .webm, imported voice-note .wav) is decoded and
-       re-encoded on the phone as Ogg/Opus (WebCodecs' Opus encoder, packed into
-       Ogg pages below), 48 kHz mono ~32 kbps — a few KB a second;
-     • where the browser has no Opus encoder, null → the caller shares the link.
-   `src` is a URL (a public take; the bucket's CORS must allow this site —
-   cors.json) or a Blob (add.html's own just-recorded take). Built AHEAD of the
-   tap: Safari only shares in direct answer to a tap, and a download or encode in
-   between would spend that permission. */
-function canShareFiles(){
-  try{ return !!(navigator.canShare && navigator.canShare({ files:[new File([""], "x.m4a", { type:"audio/mp4" })] })); }
-  catch(_){ return false; }
-}
-async function voiceFile(src, name){
-  if(!canShareFiles()) return null;
-  const slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const base = "hakli" + (slug ? "-" + slug : "");
-  try{
-    const blob = typeof src === "string" ? await (await fetch(src)).blob() : src;
-    if(/mp4|m4a|aac/i.test(blob.type || "")){
-      return new File([blob], base + ".m4a", { type:"audio/mp4" });
-    }
-    const ogg = await toOggOpus(await blob.arrayBuffer());
-    return ogg ? new File([ogg], base + ".ogg", { type:"audio/ogg" }) : null;
-  }catch(e){ console.warn("[AFD] voice file", e); return null; }
-}
-
-// Decode anything the browser can read → 48 kHz mono → Opus (WebCodecs) → Ogg.
-async function toOggOpus(bytes){
-  if(typeof AudioEncoder === "undefined" || typeof AudioData === "undefined") return null;
-  const RATE = 48000;
-  const cfg = { codec:"opus", sampleRate:RATE, numberOfChannels:1, bitrate:32000 };
-  try{ if(!(await AudioEncoder.isConfigSupported(cfg)).supported) return null; }catch(_){ return null; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  const ac = new AC();
-  let buf; try{ buf = await ac.decodeAudioData(bytes); } finally { try{ ac.close(); }catch(_){} }
-  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * RATE)), RATE);
-  const node = off.createBufferSource(); node.buffer = buf; node.connect(off.destination); node.start();
-  const pcm = (await off.startRendering()).getChannelData(0);
-
-  const packets = [];
-  let failed = null;
-  const enc = new AudioEncoder({
-    output: (chunk) => { const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
-                         packets.push({ b, n: Math.round((chunk.duration || 20000) * RATE / 1e6) }); },
-    error: (e) => { failed = e; }
-  });
-  enc.configure(cfg);
-  enc.encode(new AudioData({ format:"f32-planar", sampleRate:RATE, numberOfFrames:pcm.length,
-                             numberOfChannels:1, timestamp:0, data:pcm }));
-  await enc.flush(); enc.close();
-  if(failed || !packets.length) return null;
-  return oggOpus(packets, pcm.length);
-}
-
-/* Ogg/Opus container (RFC 7845): page 0 = OpusHead, page 1 = OpusTags, then the
-   audio packets, one per page, granule = 48 kHz samples decoded so far (pre-skip
-   included, from each packet's own duration); the last page carries EOS and
-   the true end. */
-const OGG_CRC = (() => {
-  const t = new Uint32Array(256);
-  for(let i = 0; i < 256; i++){ let r = i << 24; for(let j = 0; j < 8; j++) r = (r & 0x80000000) ? (r << 1) ^ 0x04c11db7 : r << 1; t[i] = r >>> 0; }
-  return t;
-})();
-function oggOpus(packets, samples){
-  const PRESKIP = 312, serial = (Math.random() * 0xffffffff) >>> 0;
-  const head = new Uint8Array(19), hv = new DataView(head.buffer);
-  head.set([79,112,117,115,72,101,97,100]);                     // "OpusHead"
-  head[8] = 1; head[9] = 1; hv.setUint16(10, PRESKIP, true); hv.setUint32(12, 48000, true);
-  const vendor = new TextEncoder().encode("hakli");
-  const tags = new Uint8Array(8 + 4 + vendor.length + 4), tv = new DataView(tags.buffer);
-  tags.set([79,112,117,115,84,97,103,115]); tv.setUint32(8, vendor.length, true); tags.set(vendor, 12);
-  const pages = []; let seq = 0;
-  const page = (data, granule, flags) => {
-    const lace = []; let n = data.length;
-    while(n >= 255){ lace.push(255); n -= 255; } lace.push(n);
-    const p = new Uint8Array(27 + lace.length + data.length), v = new DataView(p.buffer);
-    p.set([79,103,103,83]); p[5] = flags;                        // "OggS", version 0
-    v.setUint32(6, granule % 0x100000000, true); v.setUint32(10, Math.floor(granule / 0x100000000), true);
-    v.setUint32(14, serial, true); v.setUint32(18, seq++, true);
-    p[26] = lace.length; p.set(lace, 27); p.set(data, 27 + lace.length);
-    let crc = 0; for(let i = 0; i < p.length; i++) crc = ((crc << 8) ^ OGG_CRC[((crc >>> 24) ^ p[i]) & 0xff]) >>> 0;
-    v.setUint32(22, crc, true);
-    pages.push(p);
-  };
-  page(head, 0, 0x02);                                           // beginning of stream
-  page(tags, 0, 0);
-  const end = PRESKIP + samples;
-  let at = PRESKIP;
-  packets.forEach((pk, i) => {
-    const last = i === packets.length - 1;
-    at += pk.n;
-    page(pk.b, last ? end : Math.min(end, at), last ? 0x04 : 0);
-  });
-  return new Blob(pages, { type:"audio/ogg" });
+// voice: the recording to open on top, if one is meant (add.html: the take just made)
+function shareEntry(entryId, meta, heard, mode, voice){
+  return sendLink(entryId, voice, meta, w => !w ? "card.share.heard0" : heard ? "card.share.heard" : "card.share.unheard", mode);
 }
 
 /* ---- "your voice mattered" — in-app, nothing tracked --------------------------
@@ -1693,6 +1615,7 @@ async function entryCard(res, lead){
       }
     }
     finally{ clearTimeout(dotsT); if(dots) dots.remove(); }
+    recs.forEach(r => { r.word = meta; });                  // what a sent voice's message says
     const wordRecs    = ordered(recs.filter(r => (r.type||"word")==="word"), "word");
     const contextRecs = ordered(recs.filter(r => r.type==="context"), "context");
     // meaning + voice notes are one slot now (three slots, 11-10): a definition is
@@ -1702,6 +1625,27 @@ async function entryCard(res, lead){
     if(currentUrl==null) currentUrl = firstPlayable;
     applyBox(thumbEl, CFG.mode(), wordRecs.length?wordRecs:recs);   // now paint the sound-shape in sound tier
     feedback(res.entryId, meta, recs, detail, hc);
+    // Opened from a link to one voice (sendVoiceBtn): that voice sits at the top,
+    // and the card's big ▶ plays it. Taken back since, hidden or erased: say it
+    // isn't available any more (not why, and not whose), over the rest of the word.
+    if(res.voice){
+      const isIt = r => r.recordingId===res.voice || r.cameFrom===res.voice;
+      let sent = recs.find(isIt);
+      if(!sent) sent = (await listPlayable(res.entryId, { ids:[res.voice] }))[0];
+      if(!sent) sent = (await listPlayable(res.entryId, { movedFrom:res.voice }))[0];   // joined here from another card
+      if(sent){
+        const box=document.createElement("div"); box.className="sent-voice";
+        box.innerHTML=`<p class="sent-lab">${biLabel("send.voice.got")}</p>`;
+        sent.word = meta;
+        box.appendChild(buildVoiceRow(sent, thumbEl, playBtn, setUrl, ()=>box.remove()));
+        detail.appendChild(box);
+        currentUrl = firstPlayable = sent.url;
+      }else if(!voicesOffline(res.entryId)){
+        const gone=document.createElement("div"); gone.className="novoice sent-gone"; gone.setAttribute("role","status");
+        gone.innerHTML=`<span>${AFDCore.tHTML("send.voice.gone", CFG.mode())}</span>`;
+        detail.appendChild(gone);
+      }
+    }
     // no signal: say so above the slots, so empty slots don't read as "nobody said it"
     if(voicesOffline(res.entryId)){
       const off=document.createElement("div"); off.className="novoice offline"; off.setAttribute("role","status");
@@ -1747,6 +1691,7 @@ async function entryCard(res, lead){
         finally{ done(); more.disabled = false; }
         try{ AFDCore.track("voices", "more", { n: page.length }); }catch(_){}   // not "play": it would count as a voice played
         const have = new Set(allRecs.map(r => r.recordingId));
+        page.forEach(r => { r.word = meta; });
         for(const r of page) if(!have.has(r.recordingId)) allRecs.push(r);
         cursor = page.next;
         const wasOpen = (sl)=> !!sl.querySelector(".voices-chip.open");
@@ -1770,17 +1715,7 @@ async function entryCard(res, lead){
     share.type="button"; share.className="sayit shareit";
     share.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
     ${biLabel("card.share")}`;
-    // Get the first public voice ready as a file now (see voiceFile), so a
-    // tap can hand it straight to the share sheet.
-    const pubVoice = wordRecs.find(r => r.consent==="public");
-    let voiceReady = null;
-    if(pubVoice) voiceFile(pubVoice.url, meta.gloss).then(f => { voiceReady = f; });
-    const shareLabel = share.innerHTML;
-    const onShare = shareFlow(res.entryId, meta, recs.some(r => r.consent==="public"), CFG.mode(),
-      () => voiceReady,
-      (state) => { share.classList.toggle("next-link", state==="link");
-                   share.innerHTML = state==="link" ? AFDCore.tHTML("card.share.link", CFG.mode()) : shareLabel; });
-    share.addEventListener("click", (e)=>{ e.stopPropagation(); onShare(); });
+    share.addEventListener("click", (e)=>{ e.stopPropagation(); shareEntry(res.entryId, meta, recs.some(r => r.consent==="public"), CFG.mode()); });
     detail.appendChild(share);
     // Report this word (10-26) — anyone but its creator. A contributed word is
     // held out of the dictionary until a steward decides; a seeded one can only
@@ -1858,4 +1793,4 @@ async function entryCard(res, lead){
            missing: known===false && !localWord(res.entryId), get firstPlayable(){ return firstPlayable; } };
 }
 
-export { voicesOffline, voiceFace, primeCounts, primeAllSpellings, spellingsFor, entryCard, shareEntry, shareFlow, voiceFile, slotSection, playVoiceInto, setConsent, withdrawSpeaker, voiceAvatarBtn, buildVoiceRow, buildVoices, entryCounts, listPlayable, envelopeFor, downsampleEnv, boxBars, paintBox, applyBox, faunaAvatar, domainColor, playInto, hashInt, escapeHtml };
+export { voicesOffline, voiceFace, primeCounts, primeAllSpellings, spellingsFor, entryCard, shareEntry, slotSection, playVoiceInto, setConsent, withdrawSpeaker, voiceAvatarBtn, buildVoiceRow, buildVoices, entryCounts, listPlayable, envelopeFor, downsampleEnv, boxBars, paintBox, applyBox, faunaAvatar, domainColor, playInto, hashInt, escapeHtml };
