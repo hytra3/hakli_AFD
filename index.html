@@ -511,6 +511,7 @@ let displayMode = AFDCore.getDisplayMode("sound");   // find defaults to sound (
 let lastResults = null;
 let renderToken = 0;   // guards against two async renders racing to append
 let deepEntry  = null; // set when the view is a chosen entry (index.html#ent_xxx)
+let deepVoice  = null; // …and the one voice the link was for, if any (#ent_xxx/recordingId, 12-30)
 function setDisplayMode(m){ displayMode = m; AFDCore.setDisplayMode(m); }
 
 /* ================================================================= setup */
@@ -919,15 +920,15 @@ async function render(results, quiet){   // quiet: a return to old results (Back
 /* Open a specific entry directly — the dictionary links here as index.html#ent_xxx.
    Same card render as a confident search hit, but chosen rather than spoken. No
    autoplay: the user navigated deliberately, so let them pick a voice. */
-async function openEntry(entryId){
+async function openEntry(entryId, voice){
   stopBatches();                                   // a list still filling in, replaced
-  const my = ++renderToken; deepEntry = entryId;
+  const my = ++renderToken; deepEntry = entryId; deepVoice = voice || null;
   lastResults = [{entryId, distance:0}]; setMastView("dictionary");   // a word opened by link is the dictionary, not a search
   resultsEl.innerHTML=""; setBrowsing(false); hint.classList.add("small");
   setHintKey("result.here");
   document.body.classList.add("rendering");
   let lead;
-  try{ lead = await entryCard({entryId, distance:0}, true); }
+  try{ lead = await entryCard({entryId, distance:0, voice:deepVoice}, true); }
   finally{ if(my===renderToken) document.body.classList.remove("rendering"); }
   if(my!==renderToken) return;                 // superseded by a newer render/open
   if(lead.missing){
@@ -941,8 +942,8 @@ async function openEntry(entryId){
     // this card was joined into another (#6, steward.html): follow the pointer to
     // the survivor, where its voices now live. replaceState so a reload lands
     // there directly (no hashchange, so no second open).
-    try{ history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(lead.movedTo)); }catch(_){}
-    return openEntry(lead.movedTo);
+    try{ history.replaceState(null, "", location.pathname + location.search + "#" + encodeURIComponent(lead.movedTo) + (deepVoice ? "/" + encodeURIComponent(deepVoice) : "")); }catch(_){}
+    return openEntry(lead.movedTo, deepVoice);
   }
   resultsEl.innerHTML="";                       // clear again in case of a race
   paintAllBtn(true); reskinPending = false;
@@ -956,9 +957,12 @@ async function openEntry(entryId){
 function applyEntryDeepLink(){
   const raw = (location.hash||"").replace(/^#/,"");
   if(!raw) return false;
-  let id=""; try{ id=decodeURIComponent(raw).trim(); }catch(_){ id=raw.trim(); }
+  // #ent_sun, or #ent_sun/recordingId for one voice (afd-card.js sendVoiceBtn).
+  // No id can hold a "/", so splitting is safe.
+  let s=""; try{ s=decodeURIComponent(raw).trim(); }catch(_){ s=raw.trim(); }
+  const [id, voice] = s.split("/");
   if(!id) return false;
-  openEntry(id); return true;
+  openEntry(id, voice); return true;
 }
 
 /* build one entry card: thumbnail, gloss, voice silhouettes, speaker avatars */
@@ -1343,7 +1347,7 @@ async function reskinView(){
   if(openIds.length){ const t = resultsEl.querySelector(`.card.open .thumb[data-entry="${CSS.escape(openIds[0])}"]`);
     if(t) anchorTop = t.closest(".card").getBoundingClientRect().top; }
   const my = renderToken + 1;   // the token the redraw below will take
-  if(deepEntry) await openEntry(deepEntry); else if(lastResults) await render(lastResults); else await renderBrowse();
+  if(deepEntry) await openEntry(deepEntry, deepVoice); else if(lastResults) await render(lastResults); else await renderBrowse();
   if(renderToken !== my || !openIds.length) return;   // superseded, or nothing to put back
   const cardFor = (id) => {
     const t = resultsEl.querySelector(`.thumb[data-entry="${CSS.escape(id)}"]`);
@@ -1662,7 +1666,7 @@ onAuthStateChanged(auth, (u)=>{
   currentUser = u; updateAccountUi();
   // a steward may have left a note about a voice or word of theirs (afd-flag.js)
   if(u && !u.isAnonymous) checkNotices({ db, store, user:()=>currentUser, mode:()=>displayMode });
-  if(deepEntry) openEntry(deepEntry); else if(lastResults) render(lastResults);  // refresh owner controls
+  if(deepEntry) openEntry(deepEntry, deepVoice); else if(lastResults) render(lastResults);  // refresh owner controls
   // the browse list depends on who's looking (a creator sees their own
   // not-yet-heard words), so redraw it when the account changes
   else if(changed && mastView==="dictionary") renderBrowse();

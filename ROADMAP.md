@@ -1765,3 +1765,17 @@ talking *about* the word — use, a story, another form — in **any language**.
   in `STRINGS` so review numbers never shift, but the prompts page no longer asks anyone to review
   them. A test fails if a page starts using one again: take it out of `RETIRED` then.
 - The Arabic for `warm.*` and `ptool.*` is a draft and needs review. No rules change.
+
+## Send one voice (2026-12-30)
+- **Every voice other people can hear has its own "send this voice".** It answers the likeliest first
+  use: a grandchild sending a cousin their grandparent's own take, not just the word's first voice.
+- **It goes as a link, never a file.** `index.html#ent_…/recordingId` opens the word with that voice on
+  top. A link plays only while the speaker shares the voice; a file in a chat can't be taken back.
+- **The link gives nothing away.** The message names the word, never the speaker. If the voice was
+  withdrawn, held, hidden or erased, the page says only that it isn't available any more.
+- **Asking first.** Sending someone else's voice, or one recorded for someone else, asks "Have you
+  asked the speaker?" each time. Your own voice goes straight to the share sheet.
+- A link still finds its voice after two cards are joined (`refiledFrom`). It does not follow a voice
+  moved on its own to another card: the old card says it isn't available.
+- "Send to a friend" at the foot of a card still sends the first public voice as a file.
+- `send.voice.*` Arabic is a draft for review. No rules or index change.

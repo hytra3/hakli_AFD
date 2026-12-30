@@ -972,6 +972,15 @@
   "A11.404": "screen:ptool.sug.note",
   "A11.405": "screen:ptool.sug.empty",
   "A11.406": "screen:ptool.sug.same",
-  "A11.407": "screen:ptool.sug.sent"
+  "A11.407": "screen:ptool.sug.sent",
+  "A11.408": "screen:send.voice",
+  "A11.409": "screen:send.voice.ask",
+  "A11.410": "screen:send.voice.sub",
+  "A11.411": "screen:send.voice.yes",
+  "A11.412": "screen:send.voice.no",
+  "A11.413": "screen:send.voice.msg",
+  "A11.414": "screen:send.voice.msg0",
+  "A11.415": "screen:send.voice.got",
+  "A11.416": "screen:send.voice.gone"
  }
 }

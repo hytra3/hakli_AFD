@@ -413,9 +413,16 @@ async function listPlayable(entryId, opts){
   // this viewer may not hear (withdrawn, hidden) is refused by the rules and skipped.
   const ids = (opts && Array.isArray(opts.ids)) ? opts.ids : null;
   if(ids){
-    const got = await Promise.all(ids.map(id => getDoc(doc(recsCol, id)).catch(() => null)));
+    const got = await Promise.all(ids.map(id => getDoc(doc(recsCol, id))
+      .catch(e => { if(isNetErr(e)) _offlineMiss.add(entryId); return null; })));   // no signal is not "gone"
     docs = got.filter(d => d && d.exists() && (d.data().allowPlayback === true
                                                || (CFG.user() && d.data().uid === CFG.user().uid)));
+  }
+  // { movedFrom }: the voice that had this id on another card, before a steward
+  // moved it here — an old link to it still finds it
+  else if(opts && opts.movedFrom){
+    docs = await getDocs(query(recsCol, where("allowPlayback","==",true), where("refiledFrom.recordingId","==",opts.movedFrom), limit(1)))
+      .then(s => s.docs).catch(e => { if(isNetErr(e)) _offlineMiss.add(entryId); return []; });
   }
   else try{
     const [pub, mine] = await Promise.all([
@@ -446,7 +453,9 @@ async function listPlayable(entryId, opts){
       if(!url){ _offlineMiss.add(entryId); return null; }
       saved = true;
     }
-    return { url, recordingId:d.id, entryId, uid:v.uid, speakerId:v.speakerId||null, viaAgent: v.viaAgent===true,
+    return { url, recordingId:d.id, entryId, uid:v.uid,
+             cameFrom: (v.refiledFrom && v.refiledFrom.recordingId) || null,   // its id before a steward moved it here
+             speakerId:v.speakerId||null, viaAgent: v.viaAgent===true,
              type: v.type || v.phase || "word",
              lang: v.lang || null,     // shown on voice notes, which may be in any language
              // What the viewer can act on is whether others can HEAR it. A take
@@ -469,7 +478,7 @@ async function listPlayable(entryId, opts){
   out.next = next;
   // With signal: a voice kept on the phone that's no longer in this word's
   // public list (withdrawn, erased) — and isn't the viewer's own — goes.
-  if(!after && !ids && !_offlineMiss.has(entryId) && docs.length === out.length)
+  if(!after && !ids && !(opts && opts.movedFrom) && !_offlineMiss.has(entryId) && docs.length === out.length)
     forgetGone(entryId, out.map(r => r.recordingId), !next);
   // Overlay contributor identity: a "known" steward's own (non-proxied) voices
   // get their photo, or a name monogram if they set no picture. Cache dedupes
@@ -898,6 +907,43 @@ function flagBtn(rec, gone){
   return b;
 }
 
+/* Send ONE voice (12-30): a grandchild sending a cousin their grandparent's own
+   take, not just the word's first voice. It goes as a link to that voice
+   (index.html#ent_…/recordingId), never as a file: a link plays only while the
+   speaker still shares the voice, a file in someone's chat can't be taken back.
+   The message names the word, never the speaker. Someone else's voice (or one
+   recorded for someone else) first asks whether the speaker has been asked. */
+function sendVoiceBtn(rec){
+  const b=document.createElement("button");
+  b.type="button"; b.className="vr-send";
+  b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>';
+  b.title=AFDCore.t("send.voice", CFG.mode()==="sound" ? "bridge" : CFG.mode());
+  b.setAttribute("aria-label", b.title);
+  b.addEventListener("click", async (e)=>{
+    e.stopPropagation();
+    const mode = CFG.mode();
+    if(!rec.mine || rec.viaAgent){
+      const go = await AFDCore.ask({ mode, face:flagFace(rec), titleKey:"send.voice.ask", subKey:"send.voice.sub",
+                                     yesKey:"send.voice.yes", yesIcon:"keep", noKey:"send.voice.no", noIcon:"none" });
+      if(!go) return;
+    }
+    await shareVoice(rec, mode);
+  });
+  return b;
+}
+async function shareVoice(rec, mode){
+  const m = rec.word || {};
+  const url = new URL("index.html#" + encodeURIComponent(rec.entryId) + "/" + encodeURIComponent(rec.recordingId), location.href).href;
+  const line = (lang) => {
+    const w = lang === "ar" ? (m.glossAr || m.gloss) : (m.gloss || m.glossAr);
+    return AFDCore.STRINGS[w ? "send.voice.msg" : "send.voice.msg0"][lang].split("{w}").join(w || "");
+  };
+  const text = (m.pic ? m.pic + " " : "") + (mode === "bridge" ? line("ar") + "\n" + line("en") : line("ar"));
+  try{ if(navigator.share){ await navigator.share({ text, url }); return; } }
+  catch(e){ if(e && e.name === "AbortError") return; }
+  window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank", "noopener");
+}
+
 function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
   const row=document.createElement("div");
   row.className="voice-row"; row.setAttribute("aria-pressed","false");
@@ -925,6 +971,8 @@ function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
   wireNoteLang(play, rec);                   // your own note: its pill changes the language
   row.appendChild(play);
 
+  const send = sendVoiceBtn(rec);              // only while other people can hear it
+  if(!rec.mine) row.appendChild(send);
   if(!rec.mine) row.appendChild(flagBtn(rec, ()=>{
     if(typeof onErased==="function") onErased();
     row.style.transition="opacity .25s ease"; row.style.opacity="0";
@@ -946,6 +994,7 @@ function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
     const status=document.createElement("span");
     status.className="vr-status";
     const paint=()=>{
+      send.hidden = rec.consent!=="public" || rec.held || rec.modHidden;
       // Held or hidden by a steward (10-26): say so, and don't offer Share —
       // the rules won't let it play until a steward decides. Erase stays.
       if(rec.held || rec.modHidden){
@@ -973,6 +1022,7 @@ function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
       ctl.disabled=false;
       if(ok){ if(rec.consent==="public") rec.neverShared=false; paint(); }
     });
+    controls.appendChild(send);
     controls.appendChild(ctl);
 
     /* Erase — right to erasure. There is NO client hard-delete: Firestore and
@@ -1024,6 +1074,7 @@ function buildVoices(container, recs, thumbEl, playBtn, setUrl){
     // one voice, someone else's: the avatar, with Report beside it (10-26)
     const solo=document.createElement("div"); solo.className="solo-voice";
     solo.appendChild(voiceAvatarBtn(recs[0], thumbEl, playBtn, setUrl));
+    solo.appendChild(sendVoiceBtn(recs[0]));
     solo.appendChild(flagBtn(recs[0], ()=>{ solo.remove(); showEmpty(); }));
     container.appendChild(solo); return;
   }
@@ -1693,6 +1744,7 @@ async function entryCard(res, lead){
       }
     }
     finally{ clearTimeout(dotsT); if(dots) dots.remove(); }
+    recs.forEach(r => { r.word = meta; });                  // what a sent voice's message says
     const wordRecs    = ordered(recs.filter(r => (r.type||"word")==="word"), "word");
     const contextRecs = ordered(recs.filter(r => r.type==="context"), "context");
     // meaning + voice notes are one slot now (three slots, 11-10): a definition is
@@ -1702,6 +1754,27 @@ async function entryCard(res, lead){
     if(currentUrl==null) currentUrl = firstPlayable;
     applyBox(thumbEl, CFG.mode(), wordRecs.length?wordRecs:recs);   // now paint the sound-shape in sound tier
     feedback(res.entryId, meta, recs, detail, hc);
+    // Opened from a link to one voice (sendVoiceBtn): that voice sits at the top,
+    // and the card's big ▶ plays it. Taken back since, hidden or erased: say it
+    // isn't available any more (not why, and not whose), over the rest of the word.
+    if(res.voice){
+      const isIt = r => r.recordingId===res.voice || r.cameFrom===res.voice;
+      let sent = recs.find(isIt);
+      if(!sent) sent = (await listPlayable(res.entryId, { ids:[res.voice] }))[0];
+      if(!sent) sent = (await listPlayable(res.entryId, { movedFrom:res.voice }))[0];   // joined here from another card
+      if(sent){
+        const box=document.createElement("div"); box.className="sent-voice";
+        box.innerHTML=`<p class="sent-lab">${biLabel("send.voice.got")}</p>`;
+        sent.word = meta;
+        box.appendChild(buildVoiceRow(sent, thumbEl, playBtn, setUrl, ()=>box.remove()));
+        detail.appendChild(box);
+        currentUrl = firstPlayable = sent.url;
+      }else if(!voicesOffline(res.entryId)){
+        const gone=document.createElement("div"); gone.className="novoice sent-gone"; gone.setAttribute("role","status");
+        gone.innerHTML=`<span>${AFDCore.tHTML("send.voice.gone", CFG.mode())}</span>`;
+        detail.appendChild(gone);
+      }
+    }
     // no signal: say so above the slots, so empty slots don't read as "nobody said it"
     if(voicesOffline(res.entryId)){
       const off=document.createElement("div"); off.className="novoice offline"; off.setAttribute("role","status");
@@ -1747,6 +1820,7 @@ async function entryCard(res, lead){
         finally{ done(); more.disabled = false; }
         try{ AFDCore.track("voices", "more", { n: page.length }); }catch(_){}   // not "play": it would count as a voice played
         const have = new Set(allRecs.map(r => r.recordingId));
+        page.forEach(r => { r.word = meta; });
         for(const r of page) if(!have.has(r.recordingId)) allRecs.push(r);
         cursor = page.next;
         const wasOpen = (sl)=> !!sl.querySelector(".voices-chip.open");

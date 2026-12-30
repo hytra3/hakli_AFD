@@ -309,6 +309,18 @@ body[data-mode="sound"] .afdcard .slot-add{font-size:18px; padding:11px 15px}
   display:grid; place-items:center; -webkit-tap-highlight-color:transparent}
 .afdcard .vr-flag:hover, .afdcard .vr-flag:focus-visible{color:var(--danger); border-color:var(--danger)}
 .afdcard .solo-voice{display:flex; align-items:center; gap:10px}
+/* Send this voice (12-30): beside every voice other people can hear */
+.afdcard .vr-send{flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:1.5px solid var(--mist-2);
+  background:transparent; color:var(--mountain); cursor:pointer; padding:0;
+  display:grid; place-items:center; -webkit-tap-highlight-color:transparent}
+.afdcard .vr-send[hidden]{display:none}
+.afdcard .vr-send:hover, .afdcard .vr-send:focus-visible{color:var(--resin); border-color:var(--resin)}
+/* the voice a link was sent for, above the word's own sections */
+.afdcard .sent-voice{border:1.5px solid var(--resin); border-radius:16px; padding:12px 14px; margin-bottom:14px}
+.afdcard .sent-voice .voice-row{border:none; padding:0; margin:0}
+.afdcard .sent-voice .vr-play{flex-basis:120px}
+.afdcard .sent-lab{margin:0 0 8px; font:600 14px/1.4 var(--sans); color:var(--mountain)}
+.afdcard .sent-lab .en{color:var(--mist); font-weight:400; font-size:.88em}
 /* Report this word (11-13): a rare corrective action, not a peer of Share. A
    quiet centred link under the full-width Share button rather than a matching
    bordered button — per-recording flags carry the common case. */

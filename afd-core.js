@@ -1344,6 +1344,16 @@ window.AFDCore = (function(){
     "ptool.sug.empty":         { en:"Write your wording first.", ar:"اكتب صياغتك أولًا." },
     "ptool.sug.same":          { en:"That's the same as it is now.", ar:"هذا هو النصّ الحالي نفسه." },
     "ptool.sug.sent":          { en:"Suggestion sent", ar:"أُرسِل الاقتراح" },
+    /* Send one voice (12-30, afd-card.js sendVoiceBtn). Arabic PROVISIONAL, for review. */
+    "send.voice":              { en:"Send this voice", ar:"أرسِل هذا الصوت" },
+    "send.voice.ask":          { en:"Have you asked the speaker?", ar:"هل استأذنت صاحب الصوت؟" },
+    "send.voice.sub":          { en:"Send it only to someone they'd be glad to be heard by. If they take their voice back, the link stops playing it.", ar:"أرسِله فقط لمن يرضى صاحب الصوت أن يسمعه. وإن سحب صوته، فلن يعود الرابط يشغّله." },
+    "send.voice.yes":          { en:"Yes, send it", ar:"نعم، أرسِله" },
+    "send.voice.no":           { en:"Not now", ar:"ليس الآن" },
+    "send.voice.msg":          { en:"A voice for you from the Hakli dictionary — “{w}”:", ar:"صوتٌ لك من قاموس الحَكلي — «{w}»:" },
+    "send.voice.msg0":         { en:"A voice for you from the Hakli dictionary:", ar:"صوتٌ لك من قاموس الحَكلي:" },
+    "send.voice.got":          { en:"This voice was sent to you", ar:"أُرسِل إليك هذا الصوت", icon:"\u{1F48C}" },
+    "send.voice.gone":         { en:"This voice isn't available any more.", ar:"لم يعد هذا الصوت متاحًا." },
   };
   /* Lines no page shows any more. They stay in the list, because the prompts
      tool numbers its lines by position and helpers work from those numbers, but
