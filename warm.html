@@ -21,82 +21,26 @@
   runs out, so a forgotten "warm" turns itself off. WARM is a billed always-on
   instance — hence the timer and the cap.
 -->
+<link rel="stylesheet" href="afd-tools.css?v=b1216c" />
 <style>
-  :root{
-    --bg:#faf7f2; --card:#ffffff; --ink:#2b2620; --muted:#8a8175;
-    --line:#e7e0d5; --warm:#b06a2c; --warm-bg:#f6ead9;
-    --go:#2f7d5b; --go-bg:#e3f2ea; --stop:#b23b3b; --stop-bg:#f8e4e2;
-    --accent:#3a6ea5; --accent-bg:#e7f0f8;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#1a1713; --card:#241f19; --ink:#efe8dd; --muted:#a49a8c;
-      --line:#3a332a; --warm:#e0a163; --warm-bg:#33281c;
-      --go:#5bbd8e; --go-bg:#1d3329; --stop:#e2726f; --stop-bg:#3a2121;
-      --accent:#7fb0e0; --accent-bg:#1e2b3a;
-    }
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;}
-  .wrap{max-width:520px; margin:0 auto; padding:16px 16px 48px;}
-  h1{font-size:18px; margin:8px 0 4px;}
-  .lead{font-size:13px; color:var(--muted); margin-bottom:14px;}
-  .ar{display:block; font-size:max(14px,1em)}
-  .en{display:block; opacity:.72; font-size:max(13px,.92em)}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:12px;}
-  .btn{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:12px 14px; min-height:48px; font-size:15px; cursor:pointer; width:100%;}
-  .btn.primary{background:var(--go-bg); border-color:var(--go); color:var(--go); font-weight:600;}
-  .btn.danger{background:var(--stop-bg); border-color:var(--stop); color:var(--stop);}
-  .btn:disabled{opacity:.5; cursor:default;}
-  .btnrow{display:flex; gap:8px; margin-top:10px;}
-  .btnrow .btn{width:auto; flex:1;}
-  input{width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); margin-top:8px;}
-  input[type=email], input[type=password]{direction:ltr; text-align:left;}
-  .msg{font-size:12px; color:var(--muted); margin-top:10px; min-height:16px;}
-  .hidden{display:none !important;}
-  .top{display:flex; justify-content:space-between; align-items:center; gap:10px;}
-  .who{font-size:12px; color:var(--muted); text-align:right;}
-  a.small{font-size:12px; color:var(--accent); cursor:pointer;}
+  #panel .btnrow{margin-top:14px} #panel .btnrow .btn{flex:1 1 0; min-height:52px} #panel #sleep{flex-basis:100%}
   .status{display:flex; align-items:center; gap:12px;}
   .dot{width:14px; height:14px; border-radius:50%; background:var(--muted); flex:0 0 auto;}
-  .dot.on{background:var(--go);} .dot.off{background:var(--muted);}
+  .dot.on{background:var(--go);}
   .state-h{font-size:17px; font-weight:600;}
   .count{font-variant-numeric:tabular-nums; font-size:13px; color:var(--muted);}
-  .note{background:var(--warm-bg); color:var(--warm); border-radius:12px; padding:12px 14px; font-size:13px; margin-top:14px; line-height:1.5;}
-  /* the top menu (12-15): the same boxed bar as the other steward pages */
-  .menu{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); font-size:13px; margin-bottom:16px;
-    background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
-  .menu a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px; padding:6px 4px;
-    color:var(--ink); text-decoration:none; text-align:center; line-height:1.2}
-  .menu a + a{border-inline-start:1px solid var(--line)}
-  .menu a:hover{background:var(--accent-bg); color:var(--accent)}
-  .menu .ic{font-size:18px; line-height:1}
-  .menu small{font-size:11px; color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="menu" aria-label="menu">
-    <a href="index.html"><span class="ic" aria-hidden="true">📖</span><span lang="ar">القاموس</span><small>Dictionary</small></a>
-    <a href="steward.html"><span class="ic" aria-hidden="true">🗂️</span><span lang="ar">الكلمات المُضافة</span><small>Contributed words</small></a>
-    <a href="prompts/admin.html"><span class="ic" aria-hidden="true">🗓️</span><span lang="ar">نوافذ التسجيل</span><small>Prompt windows</small></a>
-    <a href="prompts/index.html"><span class="ic" aria-hidden="true">🗣️</span><span lang="ar">الإرشادات الصوتية</span><small>Voice prompts</small></a>
-  </nav>
+  <div id="head"></div>
   <div class="top">
-    <h1>التسخين · Warm the matcher</h1>
-    <div class="who"><span id="who"></span> <a id="signout" class="small hidden">خروج · Sign out</a></div>
+    <h1 data-t="warm.title">Warm the matcher</h1>
+    <div class="who"><span id="who"></span> <a href="#" id="signout" class="small hidden" data-t="tools.signout">sign out</a></div>
   </div>
-  <p class="lead">أبقِ البحث الصوتي جاهزاً لفترة قصيرة. Keep speak-to-find instant for a set stretch, then it sleeps on its own.</p>
+  <div class="lead" data-t="warm.lead"></div>
 
-  <!-- sign in -->
-  <div id="signin" class="card hidden">
-    <h2 class="ar">دخول المشرف</h2><div class="en">Steward sign-in</div>
-    <input id="email" type="email" autocomplete="username" placeholder="Email" />
-    <input id="pass" type="password" autocomplete="current-password" placeholder="Password" />
-    <button id="dosignin" class="btn primary" style="margin-top:10px">دخول · Sign in</button>
-    <div id="authmsg" class="msg"></div>
-  </div>
+  <div id="signin"></div>
 
   <!-- panel -->
   <div id="panel" class="card hidden">
@@ -108,64 +52,32 @@
       </div>
     </div>
     <div class="btnrow">
-      <button class="btn warmbtn" data-min="30">٣٠ د<br><span class="en">30 min</span></button>
-      <button class="btn warmbtn" data-min="60">ساعة<br><span class="en">1 hour</span></button>
-      <button class="btn warmbtn" data-min="120">ساعتان<br><span class="en">2 hours</span></button>
+      <button class="btn warmbtn" data-min="30" data-t="warm.30m">30 min</button>
+      <button class="btn warmbtn" data-min="60" data-t="warm.1h">1 hour</button>
+      <button class="btn warmbtn" data-min="120" data-t="warm.2h">2 hours</button>
+      <button class="btn danger" id="sleep" data-t="warm.sleep">Sleep now</button>
     </div>
-    <button id="sleep" class="btn danger" style="margin-top:8px">إيقاف الآن · Sleep now</button>
-    <div id="msg" class="msg"></div>
-    <div class="note">يبدأ البحث الأول بسرعة بمجرد التسخين. First search is instant once warm. It cools down by itself when the timer ends — safe to close this page.</div>
+    <div id="msg" class="msg" role="status"></div>
   </div>
-
 </div>
 
+<script src="afd-core.js?v=b1216c"></script>
 <script src="afd-instance.js?v=b1216c"></script>
+<script src="afd-tools.js?v=b1216c"></script>
+<script>AFDTools.mountHead(document.getElementById("head"), "warm"); AFDTools.mountSignin(document.getElementById("signin")); AFDTools.paint();</script>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { startAppCheck } from "./afd-appcheck.js?v=b1216c";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { stewardPage, say, code } from "./afd-steward.js?v=b1216c";
 
 const $ = id => document.getElementById(id);
-const cfg = window.AFDInstance.firebase;
 const WARM_URL = window.AFDInstance.warmUrl;   // afd-instance.js
-const app = initializeApp(cfg);
-startAppCheck(app);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const { auth } = stewardPage({ onReady: () => refresh() });   // sign-in, shared by the steward pages
 
-const code = e => (e && (e.code || e.message)) || "error";
-let skew = 0;           // serverNow - clientNow, to keep the countdown honest
+let now = null;         // the last state the function reported: { warm, offAt, skew }
 let timer = null;
-
-/* ---- sign in ---- */
-$("dosignin").onclick = async () => {
-  $("authmsg").textContent = "…";
-  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }
-  catch (e) { $("authmsg").textContent = "Sign-in failed: " + code(e); }
-};
-$("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("dosignin").click(); });
-$("signout").onclick = e => { e.preventDefault(); signOut(auth); };
-
-onAuthStateChanged(auth, async user => {
-  const named = user && !user.isAnonymous;
-  $("who").textContent = named ? (user.email || "") : "";
-  $("signout").classList.toggle("hidden", !named);
-  if (!named) { show("signin"); return; }
-  let steward = false;
-  try { steward = (await getDoc(doc(db, "afd_admins", user.uid))).exists(); } catch (_) {}
-  if (!steward) { show("signin"); $("authmsg").textContent = "This account isn't a steward."; return; }
-  show("panel");
-  refresh();
-});
-
-function show(which) {
-  $("signin").classList.toggle("hidden", which !== "signin");
-  $("panel").classList.toggle("hidden", which !== "panel");
-}
 
 /* ---- call the function ---- */
 async function call(method, body) {
+  if (!WARM_URL) throw new Error("warmUrl is not set in afd-instance.js");
   const token = await auth.currentUser.getIdToken();
   const res = await fetch(WARM_URL, {
     method,
@@ -178,51 +90,46 @@ async function call(method, body) {
 }
 
 function apply(state) {
-  skew = (state.now || Date.now()) - Date.now();
   const warm = (state.min_instances || 0) >= 1;
-  $("dot").className = "dot " + (warm ? "on" : "off");
-  $("stateh").textContent = warm ? "جاهز · Warm" : "نائم · Asleep";
-  window.__offAt = warm ? (state.off_at || 0) : 0;
-  tick();
+  // skew = serverNow - clientNow, to keep the countdown honest
+  now = { warm, offAt: warm ? (state.off_at || 0) : 0, skew: (state.now || Date.now()) - Date.now() };
+  paint();
 }
 
-function tick() {
+function paint() {
   if (timer) { clearTimeout(timer); timer = null; }
-  const off = window.__offAt || 0;
-  if (!off) { $("count").textContent = ""; return; }
-  const left = Math.round((off - (Date.now() + skew)) / 1000);
-  if (left <= 0) { $("count").textContent = "cooling down…"; return; }
-  const m = Math.floor(left / 60), s = left % 60;
-  $("count").textContent = "ينطفئ بعد · sleeps in " + m + ":" + String(s).padStart(2, "0");
-  timer = setTimeout(tick, 1000);
+  if (!now) return;
+  $("dot").classList.toggle("on", now.warm);
+  $("stateh").textContent = AFDTools.text(now.warm ? "warm.on" : "warm.off");
+  $("sleep").disabled = !now.warm;                 // nothing to stop
+  if (!now.offAt) { $("count").textContent = ""; return; }
+  const left = Math.round((now.offAt - (Date.now() + now.skew)) / 1000);
+  if (left <= 0) { $("count").textContent = AFDTools.text("warm.cooling"); return; }
+  const h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, s = left % 60, two = n => String(n).padStart(2, "0");
+  $("count").textContent = AFDTools.text("warm.left", { t: (h ? h + ":" + two(m) : m) + ":" + two(s) });
+  timer = setTimeout(paint, 1000);
 }
+AFDTools.onChange(paint);
 
 async function refresh() {
   try { apply(await call("GET")); }
-  catch (e) { $("msg").textContent = "Couldn't read status: " + e.message; }
+  catch (e) { say("msg", "tools.err.load", { code: code(e) }); }
 }
 
 async function setWarm(minutes) {
-  $("msg").textContent = "…";
-  document.querySelectorAll(".warmbtn,#sleep").forEach(b => b.disabled = true);
-  try {
-    apply(await call("POST", { minutes }));
-    $("msg").textContent = minutes ? "Warm for " + minutes + " min." : "Sleeping.";
-  } catch (e) {
-    $("msg").textContent = "Failed: " + e.message;
-  } finally {
-    document.querySelectorAll(".warmbtn,#sleep").forEach(b => b.disabled = false);
-  }
+  const btns = document.querySelectorAll(".warmbtn,#sleep");
+  say("msg", "tools.saving");
+  btns.forEach(b => b.disabled = true);
+  try { apply(await call("POST", { minutes })); say("msg", null); }     // the state above says the rest
+  catch (e) { say("msg", "tools.err.save", { code: code(e) }); }
+  finally { btns.forEach(b => b.disabled = false); paint(); }
 }
 
-document.querySelectorAll(".warmbtn").forEach(b =>
-  b.onclick = () => setWarm(parseInt(b.dataset.min, 10)));
+document.querySelectorAll(".warmbtn").forEach(b => b.onclick = () => setWarm(+b.dataset.min));
 $("sleep").onclick = () => setWarm(0);
 
 // keep status fresh while the page is open
-setInterval(() => { if (!$("panel").classList.contains("hidden")) refresh(); }, 30000);
-
-if (!WARM_URL) { show("panel"); $("msg").textContent = "warmUrl is not set in afd-instance.js."; }
+setInterval(() => { if (!$("panel").classList.contains("hidden") && document.visibilityState === "visible") refresh(); }, 30000);
 </script>
 </body>
 </html>

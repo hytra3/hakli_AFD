@@ -139,7 +139,7 @@
 .afdcard .sayit{border:1.5px solid var(--mist-2); background:transparent; color:var(--mountain);
          border-radius:16px; padding:15px; font:600 16px/1 var(--sans); text-decoration:none;
          display:flex; align-items:center; justify-content:center; gap:10px; cursor:pointer}
-.afdcard .sayit .ar{color:var(--mist); font-weight:400}
+.afdcard .sayit .en{color:var(--mist); font-weight:400; font-size:.88em}
 /* Share sits just under "Say it yourself", one step quieter: a <button>, so it
    needs the full width an <a class="sayit"> gets from the flex column. */
 .afdcard .shareit{width:100%; margin-top:-4px; border-style:dashed; font-weight:500}
@@ -151,8 +151,11 @@
 /* labelled sections inside an open card: "the word" (voices), then the empty
      homes for context & definition audio (the recorder doesn't capture those yet) */
   .afdcard .slot .slot-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px}
-.afdcard .slot .slot-label{font:600 12px/1.2 var(--sans); color:var(--mountain); letter-spacing:.06em; text-transform:uppercase}
-.afdcard .slot .slot-label .ar{color:var(--mist); font-weight:400; letter-spacing:0; text-transform:none; margin-inline-start:6px}
+.afdcard .slot .slot-label{font:600 12px/1.2 var(--sans); color:var(--mountain); }
+.afdcard .slot .slot-label .ar{font-size:14px}
+.afdcard .slot .slot-label .en, .afdcard .slot-empty .en{color:var(--mist); font-weight:400; margin-inline-start:4px}
+.afdcard .slot .slot-empty{white-space:nowrap}
+.afdcard .slot-add .en{color:var(--mist); font-weight:400; font-size:.88em; margin-inline-start:4px}
 /* sound view: the slot's icon stands in for its written label (🔊 💬 📖 🗒) */
 .afdcard .slot .slot-label .slot-ic{font-size:21px; line-height:1; text-transform:none; letter-spacing:0}
 body[data-mode="sound"] .afdcard .slot-add{font-size:18px; padding:11px 15px}
@@ -198,7 +201,8 @@ body[data-mode="sound"] .afdcard .slot-add{font-size:18px; padding:11px 15px}
   margin-top:14px; padding-top:12px; border-top:1px dashed var(--mist-2)}
 .afdcard .wt-btn{border:1px solid var(--mist-2); background:transparent; color:var(--mountain);
   font:500 13px/1.2 var(--sans); border-radius:10px; padding:8px 12px; cursor:pointer}
-.afdcard .wt-btn .bi-ar, .afdcard .wt-btn .ar{margin-inline-start:6px; color:var(--mist)}
+.afdcard .wt-btn .bi-ar{margin-inline-end:6px}
+.afdcard .wt-btn .sub{color:var(--mist); font-weight:400}
 .afdcard .wt-remove{color:var(--danger, #9E4433); border-color:currentColor}
 .afdcard .wt-remove:disabled{opacity:.45; cursor:default}
 .afdcard .wt-tags{display:flex; flex-direction:column; gap:6px; width:100%}
@@ -209,7 +213,7 @@ body[data-mode="sound"] .afdcard .slot-add{font-size:18px; padding:11px 15px}
 .afdcard .wt-edit input[data-f="pic"]{font-size:22px; width:5.5em}
 .afdcard .wt-photo-btns{display:flex; flex-wrap:wrap; gap:6px}
 .afdcard .wt-photo-take.busy{opacity:.6; cursor:progress}
-.afdcard .wt-field .ar, .afdcard .wt-field .bi-ar{margin-inline-start:6px; font-weight:500}
+.afdcard .wt-field .bi-ar{margin-inline-end:6px; color:var(--mountain)}
 
 
 /* waiting (10-14): the bouncing dots the list shows while it loads, small, on a
@@ -234,11 +238,11 @@ body[data-mode="sound"] .afdcard .slot-add{font-size:18px; padding:11px 15px}
 .afdcard .ep-now input{flex:1; min-width:0; font:15px var(--sans); padding:9px 10px; border:1.5px solid var(--mist-2); border-radius:10px}
 .afdcard .ep-none{flex:0 0 auto; border:1px solid var(--mist-2); background:transparent; color:var(--mist);
   border-radius:10px; padding:9px 10px; font:600 12px/1 var(--sans); cursor:pointer}
-.afdcard .ep-none .ar, .afdcard .ep-none .bi-ar{margin-inline-start:4px}
+.afdcard .ep-none .bi-ar{margin-inline-end:4px}
 .afdcard .ep-sug{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
 .afdcard .ep-sug[hidden]{display:none}
 .afdcard .ep-lab{font:600 12px/1 var(--sans); color:var(--resin); margin-inline-end:4px}
-.afdcard .ep-lab .ar, .afdcard .ep-lab .bi-ar{margin-inline-start:4px; font-weight:500}
+.afdcard .ep-lab .bi-ar{margin-inline-end:4px}
 .afdcard .ep-tabs{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:thin}
 .afdcard .ep-tab{flex:0 0 auto; border:1px solid var(--mist-2); background:transparent; color:var(--mountain);
   border-radius:999px; padding:6px 11px; font:600 12px/1.2 var(--sans); cursor:pointer; white-space:nowrap}

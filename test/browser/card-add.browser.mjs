@@ -18,9 +18,9 @@ await scenario("each slot has its own add link", async ()=>{
     const l = document.querySelector(".slot-"+t+" .slot-add");
     return [t, l ? { href: l.getAttribute("href"), text: l.textContent.trim() } : null]; })));
   ok("the word slot has '+ Add a recording' to the recorder on this word",
-     a.word && /recorder(\.html)?#ent_sun$/.test(a.word.href) && a.word.text === "Add a recording", JSON.stringify(a));
+     a.word && /recorder(\.html)?#ent_sun$/.test(a.word.href) && a.word.text === "أضف تسجيلًا Add a recording", JSON.stringify(a));
   ok("sentence keeps its typed link; 'say something' records as a note",
-     a.context && /#ent_sun\|context$/.test(a.context.href) && a.say && /#ent_sun\|note$/.test(a.say.href) && a.say.text === "Say something", JSON.stringify(a));
+     a.context && /#ent_sun\|context$/.test(a.context.href) && a.say && /#ent_sun\|note$/.test(a.say.href) && a.say.text === "قل شيئًا Say something", JSON.stringify(a));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 

@@ -1306,8 +1306,54 @@ window.AFDCore = (function(){
     "stw.order.saved":         { en:"Order saved. The top voice plays first.", ar:"حُفِظ الترتيب. الصوت في الأعلى يُشغَّل أولًا." },
     "stw.ledger.reorder":      { en:"play order changed", ar:"تغيّر ترتيب التشغيل" },
     // a refused play-order save (12-16), said beside the arrows. Appended last; ar PROVISIONAL.
-    "stw.order.refused":       { en:"Not saved: the server refused it, so the order is back as it was. If this was just published, the database rules may still need deploying.", ar:"لم يُحفَظ: رفضه الخادم، فعاد الترتيب كما كان. إن كان هذا جديدًا فقد تحتاج قواعد قاعدة البيانات إلى النشر." }
+    "stw.order.refused":       { en:"Not saved: the server refused it, so the order is back as it was. If this was just published, the database rules may still need deploying.", ar:"لم يُحفَظ: رفضه الخادم، فعاد الترتيب كما كان. إن كان هذا جديدًا فقد تحتاج قواعد قاعدة البيانات إلى النشر." },
+    // warm.html (12-30): its words used to be written in the page itself, half of them
+    // English only. Appended last so review numbers don't shift. ar PROVISIONAL.
+    "warm.title":              { en:"Warm the matcher", ar:"تسخين البحث الصوتي" },
+    "warm.lead":               { en:"Keep speak-to-find instant for a while. It goes back to sleep on its own, so you can close this page.", ar:"أبقِ البحث الصوتي جاهزًا لفترة. ينام بعدها من تلقاء نفسه، فيمكنك إغلاق هذه الصفحة." },
+    "warm.on":                 { en:"Warm", ar:"جاهز" },
+    "warm.off":                { en:"Asleep", ar:"نائم" },
+    "warm.left":               { en:"sleeps in {t}", ar:"ينام بعد {t}" },
+    "warm.cooling":            { en:"going to sleep…", ar:"ينام الآن…" },
+    "warm.30m":                { en:"30 min", ar:"٣٠ دقيقة" },
+    "warm.1h":                 { en:"1 hour", ar:"ساعة" },
+    "warm.2h":                 { en:"2 hours", ar:"ساعتان" },
+    "warm.sleep":              { en:"Sleep now", ar:"أوقفه الآن" },
+    // the voice prompts page (12-30): it spoke English first, and much of it only
+    // English. Appended last; ar PROVISIONAL.
+    "ptool.offline":           { en:"no signal — saving on this phone", ar:"لا توجد شبكة — يُحفَظ على هذا الهاتف" },
+    "ptool.start":             { en:"Start here: {n} of {m} recorded", ar:"ابدأ هنا: سُجّل {n} من {m}" },
+    "ptool.count":             { en:"{n} of {m} recorded", ar:"سُجّل {n} من {m}" },
+    "ptool.suggested":         { en:"You've suggested {n} of {m} lines", ar:"اقترحتَ تعديل {n} من {m}" },
+    "ptool.week":              { en:"This week: {n} lines recorded by {p} people — thank you", ar:"هذا الأسبوع: سُجّل {n} (المشاركون: {p}) — شكرًا" },
+    "ptool.closed":            { en:"Recording is closed right now. What you recorded is safe.", ar:"التسجيل مُغلَق الآن. ما سجّلته محفوظ." },
+    "ptool.quiet":             { en:"Take your time — a quiet room helps.", ar:"خُذ وقتك — المكان الهادئ أفضل." },
+    "ptool.record":            { en:"Record", ar:"سجّل" },
+    "ptool.recording":         { en:"Recording", ar:"يسجّل" },
+    "ptool.tapstop":           { en:"Tap to stop", ar:"انقر للإيقاف" },
+    "ptool.pending":           { en:"kept here — it goes when there's signal", ar:"محفوظ هنا — يُرسَل حين تعود الشبكة" },
+    "ptool.drop":              { en:"Drop this take before it's sent? Nothing already sent is removed.", ar:"هل تحذف هذا التسجيل قبل إرساله؟ لا يُحذَف شيء ممّا أُرسِل." },
+    "ptool.noplay":            { en:"Couldn't play that recording.", ar:"تعذّر تشغيل هذا التسجيل." },
+    "ptool.prev":              { en:"Back", ar:"السابق" },
+    "ptool.next":              { en:"Next", ar:"التالي" },
+    "ptool.nextopen":          { en:"Go to the next one not recorded", ar:"إلى التالي غير المسجَّل" },
+    "ptool.alldone":           { en:"Everything is recorded. Thank you!", ar:"سُجّل كلّ شيء. شكرًا!" },
+    "ptool.kept":              { en:"Recordings are kept on this phone first, then sent on their own. You can close this and come back.", ar:"تُحفَظ التسجيلات على هذا الهاتف أولًا ثم تُرسَل من تلقاء نفسها. يمكنك إغلاق الصفحة والعودة لاحقًا." },
+    "ptool.later":             { en:"Not used in the app yet. Record the first two sections first.", ar:"لا يستعملها التطبيق بعد. سجّل القسمين الأوّلين أولًا." },
+    "ptool.sug.note":          { en:"Note (if you like)", ar:"ملاحظة (إن شئت)" },
+    "ptool.sug.empty":         { en:"Write your wording first.", ar:"اكتب صياغتك أولًا." },
+    "ptool.sug.same":          { en:"That's the same as it is now.", ar:"هذا هو النصّ الحالي نفسه." },
+    "ptool.sug.sent":          { en:"Suggestion sent", ar:"أُرسِل الاقتراح" },
   };
+  /* Lines no page shows any more. They stay in the list, because the prompts
+     tool numbers its lines by position and helpers work from those numbers, but
+     the tool leaves them out: nobody should be asked to review words that are
+     never seen. (12-30; test/strings.unit.test.mjs checks none is in use.) */
+  const RETIRED = ["group.word", "group.sentence", "hdr.display", "setup.email", "setup.password",
+    "speaker.title", "speaker.about.self", "speaker.title.agent", "speaker.about.agent",
+    "speaker.withdrawing", "speaker.withdraw.confirm", "speaker.withdraw.err",
+    "auth.continue", "auth.signinfirst", "add.acct.signout", "wt.review.2", "wt.kept",
+    "stw.lead", "stw.join.undo", "grant.needed", "slot.notes"];
   function t(key, mode){
     const s = STRINGS[key];
     if(!s) return key;                       // missing key shows itself → easy to spot
@@ -2085,7 +2131,7 @@ window.AFDCore = (function(){
     QUIET_KEY, getQuiet, setQuiet, onQuietChange, mayPlayUI, playUI, attachQuietToggle,
     hushUI, setCapturing, isCapturing, langs, langPill, ownLang,
     MIC_CONSTRAINTS, openStream,
-    STRINGS, t, tf, tHTML, authErrorKey,
+    STRINGS, RETIRED, t, tf, tHTML, authErrorKey,
     identicon, picHTML, picDrawing, stepHistory, dotsHTML, escHtml, buzz, squareJpeg, pickSquare,
     ledgerPanel, renderFooter, voiceSlot, byVoiceOrder
   };

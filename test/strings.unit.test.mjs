@@ -29,15 +29,17 @@ const S = C.STRINGS;
 const I = sandbox.window.AFDInstance;
 
 const FILES = ["index.html", "add.html", "recorder.html", "welcome.html", "steward.html", "afd-flag.js",
-               "prompts/index.html", "prompts/admin.html", "afd-card.js", "afd-core.js", "afd-tools.js"];
+               "prompts/index.html", "prompts/admin.html", "warm.html", "afd-card.js", "afd-core.js", "afd-tools.js",
+               "afd-steward.js", "afd-signin.js", "afd-prompts.js", "afd-voices.js", "afd-upload.js", "help.html", "howto.html", "about.html"];
 // literal keys in the ways the pages ask for text
 const PATTERNS = [
   /\b(?:AFDCore|C)\.t(?:f|HTML)?\(\s*"([a-z][\w.]*\w)"/g,      // AFDCore.t("k") / tf / tHTML, C.t("k")
   /\bt(?:Bi|Msg)\(\s*"([a-z][\w.]*\w)"/g,                     // recorder: tBi("k") / tMsg("k")
   /\bset\(\s*"[\w-]+"\s*,\s*"([a-z][\w.]*\w)"/g,              // recorder: set("elementId","k")
-  /\bdata-(?:str|k|cap-key|t|t-ph)="([a-z][\w.]*\w)"/g,       // markup
+  /\bdata-(?:str|s|k|cap-key|t|t-ph)="([a-z][\w.]*\w)"/g,       // markup
   /\b(?:T|H|say\(\s*"[\w-]+"\s*,)\(?\s*"([a-z][\w.]*\w)"/g,       // tool pages: T("k"), H("k"), say("id","k")
-  /"((?:stw|win|tools|disp)\.[a-z][\w.]*\w)"/g,                // tool-page keys kept in tables
+  /\b(?:W|plainW)\(\s*"([a-z][\w.]*\w)"(?!\s*\+)/g,                   // prompts page
+  /"((?:stw|win|tools|disp|warm|ptool)\.[a-z][\w.]*\w)"/g,                // tool-page keys kept in tables
   /\bbiLabel\(\s*"([a-z][\w.]*\w)"/g,                         // afd-card.js
   /\bslotSection\(\s*"([a-z][\w.]*\w)"/g,
 ];
@@ -51,10 +53,27 @@ describe("interface strings", () => {
   for(const f of FILES){
     it(`every key ${f} asks for is in the list`, () => {
       // real keys are dotted ("area.thing"); a bare word is an example in a comment
-      const missing = [...keysIn(read(f))].filter(k => k.includes(".") && !(k in S));
+      const missing = [...keysIn(read(f))].filter(k => k.includes(".") && !/\.(html|wav)$/.test(k) && !(k in S));
       assert.deepEqual(missing, [], `${f} asks for keys that aren't in AFDCore.STRINGS`);
     });
   }
+  // RETIRED lines keep their place (review numbers never shift) but no page shows
+  // them, so the prompts page doesn't ask anyone to review or record them.
+  it("a retired line is in the list, and no page asks for it", () => {
+    const RETIRED = [...C.RETIRED];
+    assert.ok(RETIRED.length);
+    assert.deepEqual(RETIRED.filter(k => !(k in S)), [], "not in STRINGS");
+    const used = [];
+    for(const f of FILES){
+      const src = read(f);
+      for(const k of RETIRED){
+        const n = src.split(`"${k}"`).length - 1;
+        const allowed = f === "afd-core.js" ? 2 : 0;      // its own definition, and the RETIRED list
+        if(n > allowed || (f !== "afd-core.js" && keysIn(src).has(k))) used.push(f + ": " + k);
+      }
+    }
+    assert.deepEqual(used, []);
+  });
   it("every label in the speaker form config is in the list", (t) => {
     if(!I.speaker){ t.skip("no speaker form config in afd-instance.js"); return; }
     const keys = [];

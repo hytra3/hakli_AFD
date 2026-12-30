@@ -6,84 +6,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Hakli prompts — steward</title>
 <link rel="icon" href="../favicon.svg?v=b1216c" type="image/svg+xml" />
+<link rel="stylesheet" href="../afd-tools.css?v=b1216c" />
 <style>
-  :root{
-    --bg:#faf7f2; --card:#ffffff; --ink:#2b2620; --muted:#8a8175;
-    --line:#e7e0d5; --warm:#b06a2c; --warm-bg:#f6ead9;
-    --go:#2f7d5b; --go-bg:#e3f2ea; --stop:#b23b3b;
-    --accent:#3a6ea5; --accent-bg:#e7f0f8;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#1a1713; --card:#241f19; --ink:#efe8dd; --muted:#a49a8c;
-      --line:#3a332a; --warm:#e0a163; --warm-bg:#33281c;
-      --go:#5bbd8e; --go-bg:#1d3329; --stop:#e2726f;
-      --accent:#7fb0e0; --accent-bg:#1e2b3a;
-    }
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;}
-  .wrap{max-width:520px; margin:0 auto; padding:16px 16px 48px;}
-  h1{font-size:18px; margin:8px 0 4px;}
-  .lead{font-size:13px; color:var(--muted); margin-bottom:18px;}
-  /* Arabic + English (../afd-tools.js): Arabic first, English under it in blocks,
-     beside it in buttons, badges and links. Arabic only: the page turns RTL. */
-  .t-ar{display:block}
-  .t-en{display:block; opacity:.72; font-size:.92em}
-  :is(.btn,.state,.nav,a.small,.who,h2) :is(.t-ar,.t-en){display:inline}
-  :is(.btn,.state,.nav,a.small,.who,h2) .t-en::before{content:" · "}
-  a.back::before{content:"← "} html[dir="rtl"] a.back::before{content:"→ "}
-  .t-switch{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:20px; padding:4px 11px; font-size:12px; cursor:pointer; white-space:nowrap}
-  .t-switch{display:inline-flex; padding:3px; gap:2px; align-items:stretch}
-  .t-switch .seg{display:flex; align-items:center; padding:2px 9px; border-radius:16px; color:var(--muted)}
-  .t-switch .seg.on{background:var(--accent-bg, var(--line)); color:var(--accent, var(--ink)); font-weight:600}
-  .navrow{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px}
-  .navrow .nav{margin-bottom:0}
-  /* the top menu (12-15): the same boxed bar as the steward page; on its own row here (the page is narrow) */
-  .navrow{flex-wrap:wrap; padding-bottom:10px; margin-bottom:16px; border-bottom:1px solid var(--line)}
-  .navrow .t-switch{margin-inline-start:auto}
-  .nav.menu{order:2; flex:1 1 100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); font-size:13px;
-    background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
-  .nav.menu a{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:56px; padding:6px 4px;
-    color:var(--ink); text-decoration:none; text-align:center; line-height:1.2}
-  .nav.menu a + a{border-inline-start:1px solid var(--line)}
-  .nav.menu a:hover{background:var(--accent-bg); color:var(--accent)}
-  .nav.menu .ic{font-size:18px; line-height:1}
-  .wrap .nav.menu :is(.t-ar,.t-en){display:block}
-  .wrap .nav.menu .t-en{font-size:11px; color:var(--muted); opacity:1}
-  .wrap .nav.menu .t-en::before{content:none}
-  html[dir="rtl"] .who{text-align:left}
-  code{direction:ltr; unicode-bidi:isolate}
-  input[type=email], input[type=password]{direction:ltr; text-align:left}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-top:16px;}
-  .card h2{font-size:15px; margin:0 0 2px;}
   /* The STATE is the feedback, not the buttons: a badge that says OPEN/CLOSED
      plus time left, and a green edge on the whole card while it's open. */
-  .state{display:inline-flex; align-items:center; gap:8px; font-size:13px; margin:8px 0 14px;
-    padding:5px 11px; border-radius:20px; border:1px solid var(--line); color:var(--muted); background:var(--bg);}
+  .state{display:inline-grid; grid-template-columns:auto 1fr; align-items:center; gap:0 8px; font-size:13px; line-height:1.35; margin:8px 0 14px;
+    padding:6px 12px; border-radius:16px; border:1px solid var(--line); color:var(--muted); background:var(--bg);}
   .state b{font-size:12px; letter-spacing:.06em;}
-  .state::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--muted); opacity:.5;}
+  .state :is(.t-ar,.t-en){display:block; grid-column:2} .state .t-en::before{content:none}
+  .state::before{content:""; grid-row:1 / span 2; width:9px; height:9px; border-radius:50%; background:var(--muted); opacity:.5;}
   .state.open{color:var(--go); background:var(--go-bg); border-color:var(--go);}
   .state.open::before{background:var(--go); opacity:1; box-shadow:0 0 0 3px var(--go-bg);}
   .card.win{transition:border-color .2s, box-shadow .2s;}
   .card.win.is-open{border-color:var(--go); box-shadow:inset 4px 0 0 var(--go);}
   .btn.done{border-color:var(--go); color:var(--go);}
-  .btnrow{display:flex; flex-wrap:wrap; gap:8px;}
-  .btn{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:11px 14px; font-size:14px; cursor:pointer;}
-  .btn.primary{background:var(--go-bg); border-color:var(--go); color:var(--go); font-weight:600;}
-  .btn.danger{background:var(--card); border-color:var(--stop); color:var(--stop);}
-  .btn:disabled{opacity:.5; cursor:default;}
-  input{width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); margin-top:8px;}
-  .note{background:var(--warm-bg); color:var(--warm); border-radius:12px; padding:12px 14px; font-size:13px; margin-top:14px;}
-  .msg{font-size:12px; color:var(--muted); margin-top:10px; min-height:16px;}
-  .hidden{display:none;}
-  .top{display:flex; justify-content:space-between; align-items:center; gap:10px;}
-  .who{font-size:12px; color:var(--muted);}
-  a.small{font-size:12px; color:var(--accent);}
-  .tip{font-size:12px; color:var(--muted); margin-top:12px; line-height:1.45;}
-  .nav{font-size:12px; color:var(--muted); margin-bottom:10px;}
-  .nav a{color:var(--accent);}
   .queuehint code{background:var(--warm-bg); padding:1px 5px; border-radius:5px; font-size:12px;}
   .qgroup{border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:10px;}
   .qkey{font-size:11px; color:var(--muted); font-family:ui-monospace,monospace; margin-bottom:6px;}
@@ -92,45 +28,24 @@
   .qwas{font-size:13px; color:var(--muted); direction:rtl; text-align:right;}
   .qsug{font-size:19px; direction:rtl; text-align:right; margin-top:2px;}
   .qmeta{font-size:12px; color:var(--muted); margin-top:3px;}
-  .qempty{font-size:13px; color:var(--muted); padding:8px 0;}
   /* "which take plays" picker (#1 Ship 2) */
   .takerow{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
   .takerow .when{font-size:12px; color:var(--muted); direction:ltr;}
   .takerow .btn{padding:7px 11px; font-size:13px;}
-  .badge{font-size:11px; letter-spacing:.04em; padding:2px 8px; border-radius:20px;
-    border:1px solid var(--go); color:var(--go); background:var(--go-bg);}
-  .ledger{margin-top:8px;}
-  .ledger:empty{display:none;}
-  .ledger .st-err{font-size:12px; color:var(--muted); margin:3px 0;}
-  .meta{font-size:12px; color:var(--muted); margin:3px 0;}
+  /* what just happened, kept in view: the button may be a screen away */
+  #msg:not(:empty){position:sticky; bottom:12px; padding:9px 13px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="navrow">
-    <nav class="nav menu" aria-label="menu">
-      <a href="../index.html"><span class="ic" aria-hidden="true">📖</span><span data-t="tools.nav.dictionary">Dictionary</span></a>
-      <a href="../steward.html"><span class="ic" aria-hidden="true">🗂️</span><span data-t="tools.nav.words">Contributed words</span></a>
-      <a href="index.html"><span class="ic" aria-hidden="true">🗣️</span><span data-t="tools.nav.prompts">Voice prompts</span></a>
-      <a href="../warm.html"><span class="ic" aria-hidden="true">🔥</span><span data-t="tools.nav.warm">Warm</span></a>
-    </nav>
-    <button id="langSwitch"></button>
-  </div>
+  <div id="head"></div>
   <div class="top">
-    <div><h1 data-t="tools.nav.windows">Prompt windows</h1></div>
+    <h1 data-t="tools.nav.windows">Prompt windows</h1>
     <div class="who"><span id="who"></span> <a href="#" id="signout" class="small hidden" data-t="tools.signout">sign out</a></div>
   </div>
   <div class="lead" data-t="win.lead">Open or close the recording and Arabic-edit windows. Both close themselves when the time runs out — you don't have to come back.</div>
 
-  <!-- sign in -->
-  <div id="signin" class="card">
-    <h2 data-t="tools.signin.title">Steward sign-in</h2>
-    <div class="msg" id="authmsg" data-t="tools.signin.hint">Sign in with the steward account.</div>
-    <input id="email" type="email" placeholder="email" data-t-ph="tools.email" autocomplete="username" />
-    <input id="pass" type="password" placeholder="password" data-t-ph="tools.password" autocomplete="current-password" />
-    <div class="btnrow" style="margin-top:12px;"><button class="btn primary" id="dosignin" data-t="tools.signin">Sign in</button></div>
-    <div class="tip" id="ownBrowser" data-t="tools.ownbrowser">Use a separate browser for the steward pages (Firefox, or a second Chrome profile). Signing in here replaces your dictionary sign-in in this browser, so words you add afterwards would be credited to the steward.</div>
-  </div>
+  <div id="signin"></div>
 
   <!-- panel -->
   <div id="panel" class="hidden">
@@ -157,19 +72,19 @@
     <div class="card" id="queuecard">
       <div class="top">
         <h2><span aria-hidden="true">✍️</span> <span data-t="win.queue">Edit suggestions</span></h2>
-        <a href="#" id="refreshq" class="small" data-t="tools.refresh">refresh</a>
+        <a href="#" id="refreshq" class="small refresh" data-t="tools.refresh">refresh</a>
       </div>
-      <div class="note queuehint" data-t="win.queue.hint"></div>
-      <div id="queue"><div class="qempty">—</div></div>
+      <div class="note queuehint hidden" id="queuehint" data-t="win.queue.hint"></div>
+      <div id="queue"><div class="empty">—</div></div>
     </div>
 
     <div class="card" id="takescard">
       <div class="top">
         <h2><span aria-hidden="true">🎚️</span> <span data-t="win.take.title">Which take plays</span></h2>
-        <a href="#" id="refreshtakes" class="small" data-t="tools.refresh">refresh</a>
+        <a href="#" id="refreshtakes" class="small refresh" data-t="tools.refresh">refresh</a>
       </div>
-      <div class="note" data-t="win.take.hint"></div>
-      <div id="takes"><div class="qempty">—</div></div>
+      <div class="note hidden" id="takeshint" data-t="win.take.hint"></div>
+      <div id="takes"><div class="empty">—</div></div>
     </div>
 
     <div class="msg" id="msg"></div>
@@ -182,37 +97,22 @@
 <script src="../afd-core.js?v=b1216c"></script>
 <script src="../afd-instance.js?v=b1216c"></script>
 <script src="../afd-tools.js?v=b1216c"></script>
-<script>AFDTools.paint(); AFDTools.mountSwitch(document.getElementById("langSwitch"));</script>
+<script>AFDTools.mountHead(document.getElementById("head"), "windows", "../"); AFDTools.mountSignin(document.getElementById("signin")); AFDTools.paint();</script>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { startAppCheck } from "../afd-appcheck.js?v=b1216c";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { stewardPage, say, code } from "../afd-steward.js?v=b1216c";
+import { doc, getDoc, setDoc, collection, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-const firebaseConfig = window.AFDInstance.firebase;   // afd-instance.js
-
 const $ = id => document.getElementById(id);
-const app = initializeApp(firebaseConfig);
-startAppCheck(app);              // App Check (10-19)
-const auth = getAuth(app);
-const db = getFirestore(app);
+const { app, auth, db } = stewardPage({ onReady: () => { refresh(); loadQueue(); loadTakes(); } });   // sign-in, shared by the steward pages
 const store = getStorage(app);
 // Interface text: AFDCore.STRINGS via ../afd-tools.js, in Arabic or Arabic + English.
 const T = AFDTools.text, H = AFDTools.html;
-const code = e => (e && (e.code || e.message)) || "error";
-// A message line that is redrawn when the language switch changes.
-const said = {};
-function say(id, key, vars){ said[id] = key ? [key, vars] : null; $(id).textContent = key ? T(key, vars) : ""; }
 AFDTools.onChange(()=>{
-  for(const id in said) if(said[id]) $(id).textContent = T(said[id][0], said[id][1]);
   ["recording","suggestions"].forEach(paintState);
   if(!$("panel").classList.contains("hidden")){ loadQueue(); loadTakes(); }
 });
 
-function fmt(ts){
-  try{ return new Date(ts.toMillis()).toLocaleString(); }catch(_){ return "?"; }
-}
 // How long is left, in plain words: "29 days", "5 h 12 min", "8 min" — as a
 // [key, vars] pair, so it can be said in either language.
 function left(ms){
@@ -228,7 +128,7 @@ function paintState(name){
   const open = !!u && u > Date.now();
   el.className = "state " + (open ? "open" : "closed");
   el.innerHTML = open
-    ? H("win.state.open", { left: AFDTools.pair(...left(u - Date.now())), until: new Date(u).toLocaleString() })
+    ? H("win.state.open", { left: AFDTools.pair(...left(u - Date.now())), until: AFDTools.whenPair(u) })
     : H("win.state.closed");
   if(card) card.classList.toggle("is-open", open);
   const closeBtn = document.querySelector('#panel .btn[data-win="'+name+'"][data-close]');
@@ -268,12 +168,13 @@ async function setWindow(name, ms){
 async function loadQueue(){
   const q = $("queue");
   const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const when = r => { try{ return (r.createdAt && r.createdAt.toMillis) ? new Date(r.createdAt.toMillis()).toLocaleString() : ""; }catch(_){ return ""; } };
+  const when = r => { try{ return (r.createdAt && r.createdAt.toMillis) ? AFDTools.when(r.createdAt.toMillis()) : ""; }catch(_){ return ""; } };
   q.innerHTML = AFDCore.dotsHTML(true);
   try{
     const snap = await getDocs(collection(db,"afd_ui_suggestions"));
     const rows = []; snap.forEach(d => rows.push(d.data()));
-    if(!rows.length){ q.innerHTML = '<div class="qempty">' + H("win.queue.empty") + '</div>'; return; }
+    $("queuehint").classList.toggle("hidden", !rows.length);     // how to apply them: only when there are some
+    if(!rows.length){ q.innerHTML = '<div class="empty">' + H("win.queue.empty") + '</div>'; return; }
     const groups = {}; rows.forEach(r => { (groups[r.key] = groups[r.key] || []).push(r); });
     const ms = r => (r.createdAt && r.createdAt.toMillis) ? r.createdAt.toMillis() : 0;
     let html = "";
@@ -292,7 +193,7 @@ async function loadQueue(){
     });
     q.innerHTML = html;
   }catch(e){
-    q.innerHTML = '<div class="qempty">' + ((e.code === "permission-denied")
+    q.innerHTML = '<div class="empty">' + ((e.code === "permission-denied")
       ? H("win.queue.notallowed")
       : H("tools.err.load", { code: code(e) })) + '</div>';
   }
@@ -306,7 +207,7 @@ $("refreshq").onclick = (e)=>{ e.preventDefault(); loadQueue(); };
    append-only rule allows. Nothing is deleted. */
 const takeAudio = new Audio();
 const escT = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-const takeWhen = t => { try{ return (t && t.at) ? new Date(t.at).toLocaleString() : ""; }catch(_){ return ""; } };
+const takeWhen = t => { try{ return (t && t.at) ? AFDTools.when(t.at) : ""; }catch(_){ return ""; } };
 const canonOf = x => x.canonicalTakeId || x.latestTakeId || (x.takes && x.takes.length ? x.takes[x.takes.length-1].id : null);
 
 async function playTake(path){
@@ -338,7 +239,8 @@ async function loadTakes(){
     const snap = await getDocs(collection(db, "afd_ui_prompts"));
     const lines = [];
     snap.forEach(d => { const x = d.data() || {}; if(Array.isArray(x.takes) && x.takes.length >= 2) lines.push({ key:d.id, x }); });
-    if(!lines.length){ box.innerHTML = '<div class="qempty">' + H("win.take.empty") + '</div>'; return; }
+    $("takeshint").classList.toggle("hidden", !lines.length);
+    if(!lines.length){ box.innerHTML = '<div class="empty">' + H("win.take.empty") + '</div>'; return; }
     lines.sort((a, b) => a.key.localeCompare(b.key));
     box.innerHTML = "";
     for(const { key, x } of lines){
@@ -374,7 +276,7 @@ async function loadTakes(){
       box.appendChild(group);
     }
   }catch(e){
-    box.innerHTML = '<div class="qempty">' + (e.code === "permission-denied"
+    box.innerHTML = '<div class="empty">' + (e.code === "permission-denied"
       ? H("win.queue.notallowed") : H("win.take.err", { code: code(e) })) + '</div>';
   }
 }
@@ -395,35 +297,6 @@ document.querySelectorAll("#panel .btn[data-win]").forEach(b=>{
     }
     b.disabled = false; paintState(name);
   };
-});
-
-$("dosignin").onclick = async ()=>{
-  say("authmsg", "tools.signingin");
-  try{
-    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
-  }catch(e){
-    say("authmsg", "tools.signin.failed", { code: code(e) });
-  }
-};
-$("signout").onclick = (e)=>{ e.preventDefault(); signOut(auth); };
-
-onAuthStateChanged(auth, async (u)=>{
-  const real = u && u.providerData && u.providerData.length > 0; // not anonymous
-  if(u && real){
-    $("signin").classList.add("hidden");
-    $("panel").classList.remove("hidden");
-    $("who").textContent = u.email || u.phoneNumber || u.displayName || T("tools.signedin");
-    $("signout").classList.remove("hidden");
-    await refresh();
-    loadQueue();
-    loadTakes();
-  }else{
-    $("panel").classList.add("hidden");
-    $("signin").classList.remove("hidden");
-    $("who").textContent = "";
-    $("signout").classList.add("hidden");
-    if(u && !real){ try{ await signOut(auth); }catch(_){ } } // reject stray anon
-  }
 });
 </script>
 </body>

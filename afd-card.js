@@ -842,11 +842,13 @@ function playLabel(rec){
   return rec.displayName ? AFDCore.tf("voice.play.name", CFG.mode(), { name: rec.displayName })
                          : AFDCore.t("voice.play", CFG.mode());
 }
-// A button label in the card's style: English + small Arabic in auto, else the
-// display mode's own text (as AFDCore.t gives it).
+// A label or button in the card's style: Arabic first with small English in the
+// bilingual mode, like every other page (12-30; it used to be English first),
+// else the display mode's own text (as AFDCore.t gives it).
+function biPair(s){ return '<span class="ar">'+escapeHtml(s.ar)+'</span> <span class="en">'+escapeHtml(s.en)+'</span>'; }
 function biLabel(key){
   const m=CFG.mode(), s=(AFDCore.STRINGS||{})[key];
-  if(m==="bridge" && s && s.ar) return escapeHtml(s.en)+' <span class="ar">'+escapeHtml(s.ar)+'</span>';
+  if(m==="bridge" && s && s.ar) return biPair(s);
   return escapeHtml(AFDCore.t(key, m));
 }
 
@@ -1135,8 +1137,8 @@ function spellingSection(entryId, gc){
   if(!spellingsOn() || m === "sound"){ sec.hidden = true; return sec; }
   const L = (AFDCore.STRINGS || {})["card.spell.label"] || { en:"", ar:"" };
   sec.innerHTML =
-    `<div class="slot-head"><span class="slot-label">${m==="bridge" ? escapeHtml(L.en)+' <span class="ar">'+escapeHtml(L.ar)+'</span>' : '<span class="ar solo">'+escapeHtml(L.ar)+'</span>'}</span>` +
-    `<span class="slot-empty" hidden>${escapeHtml(AFDCore.t("slot.none", m))}</span></div>` +
+    `<div class="slot-head"><span class="slot-label">${m==="bridge" ? biPair(L) : '<span class="ar solo">'+escapeHtml(L.ar)+'</span>'}</span>` +
+    `<span class="slot-empty" hidden>${biLabel("slot.none")}</span></div>` +
     `<div class="spell-list"></div><div class="spell-tools"></div>`;
   const listEl = sec.querySelector(".spell-list"), toolsEl = sec.querySelector(".spell-tools"),
         emptyEl = sec.querySelector(".slot-empty");
@@ -1251,7 +1253,7 @@ async function translationSection(entryId, meta, paintFace){
                                   || meta.editedBy===u.uid || await amSteward());
   const canFillEmpty = !!u && !u.isAnonymous;
   const L = AFDCore.STRINGS["slot.translation"] || { en:"TRANSLATION", ar:"الترجمة" };
-  const labelHtml = m==="bridge" ? escapeHtml(L.en)+' <span class="ar">'+escapeHtml(L.ar)+'</span>'
+  const labelHtml = m==="bridge" ? biPair(L)
                                  : '<span class="ar solo">'+escapeHtml(L.ar)+'</span>';
   sec.innerHTML = `<div class="slot-head"><span class="slot-label">${labelHtml}</span></div><div class="tr-body"></div>`;
   const body = sec.querySelector(".tr-body");
@@ -1269,13 +1271,13 @@ async function translationSection(entryId, meta, paintFace){
       // just doubled it on screen (11-13). The form opens prefilled when one exists.
       sec.hidden = false;
       const btn=document.createElement("button"); btn.type="button"; btn.className="slot-add tr-open";
-      btn.innerHTML = plus + " " + escapeHtml(AFDCore.t("add.show.write", m));
+      btn.innerHTML = plus + " " + "<span>" + biLabel("add.show.write") + "</span>";
       btn.addEventListener("click", openEditor);
       body.appendChild(btn);
     }else if(!has){
       // Nobody signed in to write it and nothing written yet: a quiet "none".
       sec.hidden = false;
-      const none=document.createElement("span"); none.className="slot-empty"; none.textContent=AFDCore.t("slot.none", m);
+      const none=document.createElement("span"); none.className="slot-empty"; none.innerHTML=biLabel("slot.none");
       body.appendChild(none);
     }else{
       // A translation exists and this viewer can't edit it → drop the whole slot so
@@ -1319,7 +1321,7 @@ async function translationSection(entryId, meta, paintFace){
 
 function slotSection(labelKey, type, entryId, recs, thumbEl, playBtn, setUrl){
   const L=(AFDCore.STRINGS||{})[labelKey] || { en:labelKey, ar:labelKey };
-  const labelEn=escapeHtml(L.en), labelAr=L.ar;
+  const labelAr=L.ar;
   const s=document.createElement("div");
   s.className="slot slot-"+type;
   const has = recs && recs.length;
@@ -1333,17 +1335,17 @@ function slotSection(labelKey, type, entryId, recs, thumbEl, playBtn, setUrl){
   const addHash = encodeURIComponent(entryId) + (type==="word" ? "" : "|" + hashType);
   const addLink =
     `<a class="slot-add" href="${CFG.recorderUrl}#${addHash}">` +
-    `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> ${escapeHtml(AFDCore.t(addKey, CFG.mode()))}</a>`;
+    `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> <span>${biLabel(addKey)}</span></a>`;
   // sound view (non-readers): the slot wears its icon (🔊 💬 📖 🗒), not Arabic text
   const m = CFG.mode();
   const labelHtml = (m === "sound" && L.icon)
       ? '<span class="slot-ic" aria-hidden="true">' + escapeHtml(L.icon) + '</span>'
-      : m === "bridge" ? labelEn + ' <span class="ar">' + escapeHtml(labelAr) + '</span>'
+      : m === "bridge" ? biPair(L)
                      : '<span class="ar solo">' + escapeHtml(labelAr) + '</span>';
   s.innerHTML =
     `<div class="slot-head"><span class="slot-label">${labelHtml}</span>` +
     // no signal: an empty slot may not be empty, so don't say "none yet"
-    `<span class="slot-empty"${(has || voicesOffline(entryId))?" hidden":""}>${escapeHtml(AFDCore.t("slot.none", m))}</span></div>` +
+    `<span class="slot-empty"${(has || voicesOffline(entryId))?" hidden":""}>${biLabel("slot.none")}</span></div>` +
     `<div class="slot-body"></div>` + addLink;
   if(has) buildVoices(s.querySelector(".slot-body"), recs, thumbEl, playBtn, setUrl);
   return s;

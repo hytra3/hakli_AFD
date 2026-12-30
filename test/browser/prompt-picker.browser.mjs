@@ -12,6 +12,7 @@ const browser = await launch();
 const STEWARD = { uid:"uStew", isAnonymous:false, email:"steward@example.com", providerData:[{ providerId:"password" }] };
 const take = (id, at) => ({ id, path:"afd_ui/intro.tour.what/"+id+".webm", by:"u"+id, ct:"audio/webm", at });
 const seed = () => ({
+  "afd_admins/uStew": { note:"steward" },
   // two takes → the picker lists this line; canonical defaults to the latest (t2)
   "afd_ui_prompts/intro.tour.what": { key:"intro.tour.what", intent:"What is this?", intentAr:"ما هذا؟",
     status:"recorded", storagePath:take("t2").path, latestTakeId:"t2", takes:[take("t1",1000), take("t2",2000)] },

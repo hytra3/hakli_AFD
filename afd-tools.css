@@ -1,0 +1,93 @@
+/* afd-tools.css — the shared look of the steward's tool pages:
+   steward.html · prompts/admin.html · warm.html (and the colours of prompts/index.html).
+   Colours, the top menu, the language switch, Arabic-over-English text, cards,
+   buttons, the sign-in card. A page's own <style> holds only what no other page
+   has. The menu and sign-in card themselves are drawn by afd-tools.js. (12-30:
+   each page used to carry its own copy, and the copies had drifted.) */
+:root{
+  --bg:#faf7f2; --card:#ffffff; --ink:#2b2620; --muted:#756c61;
+  --line:#e7e0d5; --warm:#9a5a22; --warm-bg:#f6ead9;
+  --go:#2f7d5b; --go-bg:#e3f2ea; --stop:#b23b3b; --stop-bg:#f8e4e2;
+  --accent:#3a6ea5; --accent-bg:#e7f0f8;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1a1713; --card:#241f19; --ink:#efe8dd; --muted:#a49a8c;
+    --line:#3a332a; --warm:#e0a163; --warm-bg:#33281c;
+    --go:#5bbd8e; --go-bg:#1d3329; --stop:#e2726f; --stop-bg:#3a2121;
+    --accent:#7fb0e0; --accent-bg:#1e2b3a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;}
+.wrap{max-width:760px; margin:0 auto; padding:16px 16px 48px;}
+.hidden{display:none !important;}
+h1{font-size:20px; line-height:1.25; margin:0;}
+h1 .t-en{font-size:15px; font-weight:600;}
+.lead{font-size:13px; line-height:1.55; color:var(--muted); margin:8px 0 16px; max-width:60ch;}
+.lead .t-ar + .t-en{margin-top:2px}
+.lead:empty{display:none}
+
+/* Arabic + English (afd-tools.js): Arabic first, English under it — in blocks,
+   buttons and tabs alike; beside it only in badges, small links and one-line
+   labels. Arabic only: the page turns RTL. */
+.t-ar{display:block; font-size:max(13px,1em)}
+.t-en{display:block; opacity:.8; font-size:max(13px,.92em)}
+:is(.badge,a.small,.who,.meta,.covpick,.cov h3,.card h2) :is(.t-ar,.t-en){display:inline}
+:is(.badge,a.small,.who,.meta,.covpick,.cov h3,.card h2) .t-en::before{content:" · "}
+.wrap :is(.btn,.tab) :is(.t-ar,.t-en){display:block; line-height:1.2}
+.wrap :is(.btn,.tab) .t-en{font-size:11.5px}
+/* In Arabic + English the Arabic line sits over the English one, at the page's
+   left edge, instead of floating to the right. */
+html[dir="ltr"] :is(h1,h2,.lead,.msg,.tip,.note,.empty,.state,.todo-item) .t-ar{text-align:left}
+code{direction:ltr; unicode-bidi:isolate}
+
+/* the top row: language switch, then the menu — every steward page, same order,
+   the page you are on marked */
+.navrow{display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid var(--line)}
+.t-switch{display:inline-flex; gap:2px; align-items:stretch; min-height:44px; padding:3px; border:1px solid var(--line); border-radius:22px;
+  background:var(--card); color:var(--ink); font:inherit; font-size:13px; cursor:pointer; white-space:nowrap}
+.t-switch .seg{display:flex; align-items:center; padding:0 11px; border-radius:18px; color:var(--muted)}
+.t-switch .seg.on{background:var(--accent-bg); color:var(--accent); font-weight:600}
+.menu{flex:1 1 100%; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+.menu a{display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:3px; min-height:60px; padding:8px 3px;
+  color:var(--ink); text-decoration:none; text-align:center; font-size:13px; line-height:1.2}
+.menu a + a{border-inline-start:1px solid var(--line)}
+.menu a:hover{background:var(--accent-bg)}
+.menu a[aria-current]{background:var(--accent-bg); color:var(--accent); font-weight:600; box-shadow:inset 0 -3px 0 var(--accent)}
+.menu .ic{font-size:18px; line-height:1}
+.menu .t-ar{font-size:12.5px}
+.menu .t-en{font-size:11px; opacity:1; color:var(--muted); font-weight:400}
+.menu a[aria-current] .t-en{color:inherit}
+
+.top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px}
+.top h1{flex:none; max-width:60%}
+.top .who{min-width:0; overflow-wrap:anywhere}
+.top .refresh{flex:none; white-space:nowrap}
+.who{font-size:12px; color:var(--muted); text-align:end;}
+a.small{font-size:12px; color:var(--accent);}
+a.refresh{white-space:nowrap; text-decoration:none}
+a.refresh::before{content:"↻ "}
+
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:12px;}
+.card h2{font-size:15px; margin:0 0 2px;}
+.btnrow{display:flex; flex-wrap:wrap; gap:8px;}
+.btn{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:9px 13px; min-height:44px; font:inherit; font-size:14px; cursor:pointer;}
+.btn.primary{background:var(--go-bg); border-color:var(--go); color:var(--go); font-weight:600;}
+.btn.danger{border-color:var(--stop); color:var(--stop);}
+.btn:disabled{opacity:.5; cursor:default;}
+input{width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); margin-top:8px;}
+input[type=email], input[type=password]{direction:ltr; text-align:left}
+.note{background:var(--warm-bg); color:var(--warm); border-radius:12px; padding:12px 14px; font-size:13px; margin-top:14px;}
+.msg{font-size:13px; color:var(--muted); margin-top:10px; min-height:16px;}
+.tip{font-size:12px; color:var(--muted); margin-top:12px; line-height:1.45;}
+.meta{font-size:12px; color:var(--muted); margin-top:2px; overflow-wrap:anywhere;}
+.empty{font-size:13px; color:var(--muted); padding:18px 4px;}
+.badge{font-size:11px; border-radius:10px; padding:2px 8px; border:1px solid var(--line); color:var(--muted);}
+.badge.new{border-color:var(--warm); color:var(--warm); background:var(--warm-bg);}
+.badge.hid{border-color:var(--stop); color:var(--stop); background:var(--stop-bg);}
+.badge.ok{border-color:var(--go); color:var(--go); background:var(--go-bg);}
+.ledger{margin-top:8px}
+.ledger:empty{display:none}
+.ledger .st-err{font-size:12px; color:var(--muted); margin:3px 0}

@@ -1746,3 +1746,22 @@ talking *about* the word — use, a story, another form — in **any language**.
   the table so review numbers don't shift; Arabic MSA draft, flag for review),
   `test/spelling-candidate.rules.test.mjs`, `test/browser/prompt-numbers.json` (refreshed).
   **Deploy the Firestore rules with the site.**
+
+## One look and one sign-in for the steward pages; Arabic first everywhere (2026-12-30)
+- **The steward pages share their parts.** `steward.html`, `prompts/admin.html` and `warm.html` each
+  carried their own copy of the colours, menu, sign-in form and steward check, and had drifted. They
+  now use `afd-tools.css` (look), `AFDTools.mountHead` / `mountSignin` (the same five menu items, in the
+  same order, with the current page marked) and `afd-steward.js` (sign-in plus the `afd_admins/{uid}`
+  check). A change to any of these goes in the shared file, never back into a page.
+- **`prompts/admin.html` checks for a steward before it shows the panel.** It used to show it to any
+  named account; the rules refused the writes, so this was confusing rather than unsafe.
+- **`prompts/index.html` keeps the account you are signed in with.** It used to sign in anonymously on
+  every visit, which replaced a contributor's or steward's session on the whole site. It now does so
+  only when nobody is signed in.
+- **Bilingual mode is Arabic first on every page.** The finder's hint and the word card's labels were
+  the last places with English on top. The *word's own gloss* is not a label: it stays as decided under
+  "A card with no Hakli spelling yet".
+- **Retired lines keep their number.** `AFDCore.RETIRED` names lines no page shows any more. They stay
+  in `STRINGS` so review numbers never shift, but the prompts page no longer asks anyone to review
+  them. A test fails if a page starts using one again: take it out of `RETIRED` then.
+- The Arabic for `warm.*` and `ptool.*` is a draft and needs review. No rules change.

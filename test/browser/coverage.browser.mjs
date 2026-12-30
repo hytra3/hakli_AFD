@@ -34,7 +34,7 @@ await scenario("coverage of the standard lists", async ()=>{
   const s = await page.evaluate(()=>({ n: document.getElementById("n-coverage").textContent,
     covered: [...document.querySelectorAll(".covl.done li b")].map(b=>b.textContent) }));
   ok("switching to Swadesh 100 recounts against that list", /\/100$/.test(s.n) && s.covered.includes("FIRE"), JSON.stringify(s));
-  await page.click("#langSwitch"); await page.waitForTimeout(300);
+  await page.click(".t-switch"); await page.waitForTimeout(300);
   const ar = await page.evaluate(()=>({ dir: document.documentElement.dir, sum: document.querySelector(".covsum").innerText,
     still: document.querySelector('.tab.on').dataset.tab }));
   ok("Arabic only: the tab stays open, the summary is in Arabic", ar.dir === "rtl" && ar.still === "coverage" && /من/.test(ar.sum) && !/of/.test(ar.sum), JSON.stringify(ar));
