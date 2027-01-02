@@ -55,5 +55,18 @@ await scenario("a word with no picture shows the identicon in every tier", async
   }
 });
 
+await scenario("a built-in word with its own drawing shows it until a steward picks a picture", async ()=>{
+  const { page, state } = await newPage(browser, srv.url, { fs:{
+    "afd_entries/ent_head": { gloss:"head", glossAr:"رأس" }, "afd_entries/ent_cheek": { gloss:"cheek", glossAr:"خدّ" },
+    "afd_entries/ent_hair": { gloss:"hair", glossAr:"شعر", pic:"💇" } },
+    init: ()=>{ try{ localStorage.setItem("afd_display_mode","bridge"); }catch(_){ } } });
+  await page.goto(srv.url + "/index.html"); await page.waitForTimeout(1500);
+  const face = await page.evaluate(()=> ["ent_head","ent_cheek","ent_hair"].map(id => AFDCore.identicon(id).includes("afd-draw")));
+  const t = await page.evaluate(()=>{ const f = w => { const c = [...document.querySelectorAll(".card")].find(x => x.querySelector(".gloss") && x.querySelector(".gloss").textContent.includes(w)); return c ? c.querySelector(".thumb") : null; };
+    return { head: !!f("head").querySelector("svg.afd-draw"), cheek: !!f("cheek").querySelector("svg:not(.afd-draw)"), hair: (f("hair").querySelector(".afd-pic")||{}).textContent || "" }; });
+  ok("head is drawn, cheek keeps its pattern, a picked emoji wins", face[0] && !face[1] && t.head && t.cheek && t.hair === "💇", JSON.stringify({ face, t }));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
 await browser.close(); srv.close();
 finish();

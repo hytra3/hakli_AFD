@@ -1525,12 +1525,31 @@ window.AFDCore = (function(){
   PIC_DRAWINGS["🐫"] = PIC_DRAWINGS["🐪"]; PIC_DRAWINGS["🌧"] = PIC_DRAWINGS["🌦"];
   const picKey = (p)=> String(p || "").replace(/️/g, "").trim();
   function picDrawing(pic){ return Object.prototype.hasOwnProperty.call(PIC_DRAWINGS, picKey(pic)) ? PIC_DRAWINGS[picKey(pic)] : ""; }
+  const drawSVG = (d)=> '<svg class="afd-draw" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  // Built-in words no emoji fits, drawn by word id (afd-words.js). Used where the
+  // identicon would show, so an emoji or photo a steward picks still wins. The
+  // head is faint and the part itself solid. Cheek and jaw wait until a speaker
+  // confirms what the Hakli words cover.
+  const WORD_DRAWINGS = {
+    head: '<path d="M30 44v-7c5-3 9-8 9-16C39 11 32 5 24 5S11 10 11 17c0 3-1 5-3 8-1 1.5 0 2.5 2 2.5v2.5c-.7.8-.4 1.8.4 2.5 0 4.5 1.6 6.5 5.6 6.500h3v5"/><path d="M27 20c3-1.5 5 1 3.5 3.5-1 1.5-1.5 2.5-3 2.5" opacity=".6"/>',
+    hair: '<path d="M30 44v-7c5-3 9-8 9-16C39 11 32 5 24 5S11 10 11 17c0 3-1 5-3 8-1 1.5 0 2.5 2 2.5v2.5c-.7.8-.4 1.8.4 2.5 0 4.5 1.6 6.5 5.6 6.500h3v5" opacity=".5"/><path d="M12 12.5C13.5 8 18 5 24 5c8 0 15 6 15 16 0 5-1.5 9-4.5 12-2.5-2-3.5-5-3.5-9 0-2-1-4-4-4 .5-2 .5-3 0-5-5 1-11 .5-15-2.500z" fill="currentColor" fill-opacity=".85" stroke="none"/>',
+    forehead: '<path d="M30 44v-7c5-3 9-8 9-16C39 11 32 5 24 5S11 10 11 17c0 3-1 5-3 8-1 1.5 0 2.5 2 2.5v2.5c-.7.8-.4 1.8.4 2.5 0 4.5 1.6 6.5 5.6 6.500h3v5" opacity=".5"/><path d="M27 20c3-1.5 5 1 3.5 3.5-1 1.5-1.5 2.5-3 2.5" opacity=".5"/><path d="M20 6C14 7.5 11 12 11 17c0 1.5-.3 2.7-.8 4C16 20.5 20 17.5 20.7 13c.4-2.7 0-5-.7-7z" fill="currentColor" fill-opacity=".85" stroke="none"/>',
+    eyelid: '<path d="M4 27C10 17 17 14 24 14s14 3 20 13c-5-5-12-7-20-7S9 22 4 27z" fill="currentColor" fill-opacity=".85"/><path d="M4 27c6 6 13 9 20 9s14-3 20-9" opacity=".55"/><path d="M18.5 20.500a7 7 0 1 0 11 0" opacity=".55"/>',
+    eyelash: '<path d="M5 20c6 7 12 10 19 10s13-3 19-10"/><path d="M8 24l-4 5M14 28l-3 6M21 30l-1.5 7M28 30l1.5 7M34 28l3 6M40 24l4 5" stroke-width="2.6"/><path d="M8 13c9-5 23-5 32 0" opacity=".45"/>',
+    beard: '<path d="M29.5 31c6-3 9.5-6 9.5-10C39 11 32 5 24 5S11 10 11 17c0 3-1 5-3 8-1 1.5 0 2.5 2 2.500v2.5" opacity=".5"/><path d="M27 20c3-1.5 5 1 3.5 3.5-1 1.5-1.5 2.5-3 2.5" opacity=".5"/><path d="M26 17c.5 6-2 10-6.5 10.5-3.5.4-6-.3-9 1.5 2 1.5 5 1 7 2-2 1.5-4.5 1.5-7.2 1.5-.3 4 .2 8 1.7 12.500l2.5-2 2 3 2.5-3 2.5 1.5 1.5-3.5 3 0 .5-4c3-4 4-9 3-14-.3-2.5-1.5-4.5-3.5-6z" fill="currentColor" fill-opacity=".85" stroke-width="1"/>',
+    chin: '<path d="M30 44v-7c5-3 9-8 9-16C39 11 32 5 24 5S11 10 11 17c0 3-1 5-3 8-1 1.5 0 2.5 2 2.5v2.5c-.7.8-.4 1.8.4 2.5 0 4.5 1.6 6.5 5.6 6.500h3v5" opacity=".5"/><path d="M27 20c3-1.5 5 1 3.5 3.5-1 1.5-1.5 2.5-3 2.5" opacity=".5"/><path d="M10.4 32.500c0 4.5 1.6 6.5 5.6 6.5 2.5 0 3.5-2 2.5-4s-4.6-3.2-8.1-2.500z" fill="currentColor" fill-opacity=".85" stroke="none"/>',
+    dimple: '<path d="M6 7c0 20 5 35 18 35S42 27 42 7" opacity=".5"/><path d="M15 23c4 7 14 7 18 0" /><path d="M21 34c2 1 4 1 6 0" opacity=".5"/><path d="M11.5 18.500c-1.8 2-1.8 5 0 7M36.5 18.500c1.8 2 1.8 5 0 7" stroke-width="3.6"/><path d="M21.5 15c1 1.5 4 1.5 5 0" opacity=".5"/>'
+  };
+  function wordPicture(entryId){
+    const id = String(entryId || "").replace(/^ent_/, "");
+    return Object.prototype.hasOwnProperty.call(WORD_DRAWINGS, id) ? drawSVG(WORD_DRAWINGS[id]) : "";
+  }
   // The HTML for a word's picture: its drawing, else the emoji in one colour.
   function picHTML(pic){
     if(!pic) return "";
     const d = picDrawing(pic);
-    return d ? '<svg class="afd-draw" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" ' +
-               'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'
+    return d ? drawSVG(d)
              : '<span class="afd-pic">' + escHtml(picKey(pic)) + '</span>';   // without U+FE0F, which forces the colour font
   }
   // The font and the two classes, once, on every page that loads this file. The
@@ -1560,6 +1579,7 @@ window.AFDCore = (function(){
   const IDENTICON_PAL = ["#3E6B57","#2F5D63","#6B4A7A","#8B3A52","#9A5B33","#47568A","#6E7A3E","#A05A3C"];
   function identicon(seed){
     const s = String(seed || "");
+    const own = wordPicture(s); if(own) return own;   // a built-in word with its own drawing
     let h = 2166136261 >>> 0;                       // FNV-1a
     for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     const fg = IDENTICON_PAL[(h >>> 28) % IDENTICON_PAL.length];
@@ -2202,7 +2222,7 @@ window.AFDCore = (function(){
     hushUI, setCapturing, isCapturing, langs, langPill, ownLang,
     MIC_CONSTRAINTS, openStream,
     STRINGS, RETIRED, t, tf, tHTML, authErrorKey,
-    identicon, picHTML, picDrawing, stepHistory, dotsHTML, escHtml, buzz, squareJpeg, pickSquare,
+    identicon, picHTML, picDrawing, wordPicture, stepHistory, dotsHTML, escHtml, buzz, squareJpeg, pickSquare,
     ledgerPanel, renderFooter, voiceSlot, byVoiceOrder
   };
 })();
