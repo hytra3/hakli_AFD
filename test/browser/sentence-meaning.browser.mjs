@@ -79,18 +79,66 @@ await scenario("signed out, Arabic only, and the sound view", async ()=>{
   await c.ctx.close();
 });
 
-await scenario("the steward's list of sentences with no meaning", async ()=>{
-  const { page, ctx, state } = await newPage(browser, srv.url, { fs:FS, user:STEW, init:init("bridge"), width:412, height:1400 });
-  await page.goto(srv.url + "/steward.html"); await page.waitForTimeout(1500);
-  const n = () => page.locator('#todo [data-view="todo-mean"] .cnt').innerText();
-  ok("counts the two without one", await n() === "2", await n());
-  await page.click('#todo [data-view="todo-mean"]'); await page.waitForTimeout(300);
-  ok("each is ready to type in", await page.locator(".card.mean .sm-save").count() === 2);
-  if(SHOTS) await page.screenshot({ path: SHOTS + "/mean-5-steward.png", fullPage:true });
-  await page.locator('.card.mean [data-k="en"]').first().fill("first"); await page.locator(".card.mean .sm-save").first().click(); await page.waitForTimeout(300);
-  ok("saving one counts it off and leaves the other form alone", await n() === "1" && await page.locator(".card.mean").count() === 2 && await page.locator(".sm-save").count() === 1, await n());
-  const k = await page.evaluate(()=> Object.entries(globalThis.__FS).filter(([k, v]) => /recordings/.test(k) && v.meaning && v.meaning.en && v.meaning.en.text === "first").length);
-  ok("saved on the recording", k === 1);
+// The Translate sentences list: the same on the steward page and on translate.html.
+const spy = `{ const A = window.Audio; window.__played = []; window.Audio = function(u){ const a = new A(u); if(u) window.__played.push([String(u).split("?")[1], a]); return a; }; }`;
+const list = async (path, user, o = {}) => {
+  const t = await newPage(browser, srv.url, { fs:FS, user, init:init(o.mode || "bridge") + spy, width:412, height:1500 });
+  await t.page.goto(srv.url + path); await t.page.waitForTimeout(1300); return t; };
+const card = (page, i) => page.locator(".tr-row").nth(i);
+
+await scenario("a helper with an ordinary account translates down the list", async ()=>{
+  const { page, ctx, state } = await list("/translate.html", ANY);
+  ok("the sentences without a meaning, and how far along", await page.locator(".tr-row").count() === 2 && /1 of 3/.test(await page.locator(".tr-count").innerText()), await page.locator(".tr-count").innerText());
+  ok("no steward tools on the page", await page.locator("#tabs, .menu, [data-a]").count() === 0);
+  ok("word by word is in sight, English folded", await card(page, 0).locator('[data-k="words"]').isVisible() && !await card(page, 0).locator('[data-k="en"]').isVisible());
+  await card(page, 0).locator(".tr-slow").click(); await page.waitForTimeout(200);
+  ok("slowly plays slowly", await page.evaluate(()=> window.__played.at(-1)[1].playbackRate) < 1);
+  if(SHOTS) await page.screenshot({ path: SHOTS + "/trans-page.png", fullPage:true });
+  await card(page, 0).locator('[data-k="ar"]').fill("الأولى"); await card(page, 0).locator('[data-k="words"]').fill("واحد، اثنان");
+  const before = await page.evaluate(()=> window.__played.length);
+  await page.keyboard.press("Control+Enter"); await page.waitForTimeout(500);
+  const r = await page.evaluate(()=> ({ n: window.__played.length, now: [...document.querySelectorAll(".tr-row")].findIndex(x => x.classList.contains("now")),
+    focus: [...document.querySelectorAll(".tr-row")].findIndex(x => x.contains(document.activeElement)), rows: document.querySelectorAll(".tr-row").length,
+    saved: Object.values(globalThis.__FS).filter(v => v.meaning && v.meaning.ar && v.meaning.ar.text === "الأولى" && v.meaning.ar.by === "uAny" && v.meaning.words.list.length === 2).length }));
+  ok("save and next: saved, the next one plays and is ready to type in, nothing moved", r.saved === 1 && r.n === before + 1 && r.now === 1 && r.focus === 1 && r.rows === 2, JSON.stringify(r));
+  ok("the count follows", /2 of 3/.test(await page.locator(".tr-count").innerText()) && await card(page, 0).locator(".tr-ok").isVisible());
+  // half written: a filter tap doesn't throw it away
+  await card(page, 1).locator('[data-k="ar"]').fill("نصف"); await page.click('[data-f="all"]');
+  ok("something half written isn't lost to a filter tap", await card(page, 1).locator('[data-k="ar"]').inputValue() === "نصف");
+  await card(page, 1).locator(".sm-save").click(); await page.waitForTimeout(400);
+  ok("the end says so", /last one/.test(await page.locator(".tr-end").innerText()));
+  await page.click('[data-f="all"]'); await page.waitForTimeout(200);
+  ok("All shows every sentence; someone else's words are read-only", await page.locator(".tr-row").count() === 3 && await page.locator(".tr-row textarea[readonly]").count() === 3);
+  await page.click('[data-f="words"]'); await page.waitForTimeout(200);
+  ok("No word by word: just the one still without", await page.locator(".tr-row").count() === 1);
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+  await ctx.close();
+});
+
+await scenario("signed out, or on the anonymous key: the sign-in, not the list", async ()=>{
+  for(const u of [undefined, { uid:"uAnon", isAnonymous:true }]){
+    const { page, ctx, state } = await list("/translate.html", u);
+    ok("asks to sign in", await page.locator("#googleBtn").isVisible() && await page.locator(".tr-row").count() === 0);
+    if(!u){ await page.click("#googleBtn"); await page.waitForTimeout(900); ok("and opens the list after", await page.locator(".tr-row").count() === 2); }
+    ok("no page errors", !state.errors.length, state.errors.join(" | "));
+    await ctx.close();
+  }
+});
+
+await scenario("the steward's tab", async ()=>{
+  const { page, ctx, state } = await list("/steward.html", STEW);
+  const n = () => page.locator('#todo [data-view="translate"] .cnt').innerText();
+  ok("what needs doing counts them", await n() === "2", await n());
+  await page.click('#tabs [data-tab="translate"]'); await page.waitForTimeout(300);
+  if(SHOTS) await page.screenshot({ path: SHOTS + "/trans-steward.png", fullPage:true });
+  ok("the address to send a helper", /translate\.html/.test(await page.locator("#list .tip").innerText()));
+  await card(page, 0).locator('[data-k="ar"]').fill("نصف");
+  await page.click('#tabs [data-tab="all"]'); await page.click("#refresh"); await page.waitForTimeout(600); await page.click('#tabs [data-tab="translate"]');
+  ok("changing tab and refreshing keep what was typed", await card(page, 0).locator('[data-k="ar"]').inputValue() === "نصف");
+  await card(page, 0).locator(".sm-save").click(); await page.waitForTimeout(400);
+  ok("saving one counts it off", await n() === "1", await n());
+  await page.click('[data-f="all"]'); await page.waitForTimeout(300);
+  ok("a steward may change what others wrote", await page.locator(".tr-row textarea[readonly]").count() === 0);
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
   await ctx.close();
 });

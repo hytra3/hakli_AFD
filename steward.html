@@ -47,8 +47,8 @@
   html[dir="rtl"] .gloss .ar{margin-left:0; margin-right:8px}
 
   /* tabs: an even grid (8 across, 4 on a phone), so the rows never go ragged */
-  .tabs{display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px; margin-top:4px;}
-  @media (max-width:640px){ .tabs{grid-template-columns:repeat(4,minmax(0,1fr));} }
+  .tabs{display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; margin-top:4px;}
+  @media (max-width:640px){ .tabs{grid-template-columns:repeat(3,minmax(0,1fr));} }
   .tab{display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:14px; padding:5px 6px; font-size:13px; cursor:pointer; text-align:center; font:inherit; font-size:13px}
   .tab.on{background:var(--accent-bg); border-color:var(--accent); color:var(--accent); font-weight:600;}
   .tab .n{font-variant-numeric:tabular-nums; opacity:.8; font-size:12px}
@@ -69,9 +69,6 @@
   .todo-item.done{border-color:var(--line); background:var(--card); color:var(--muted)}
   .todo-item.done .cnt{color:var(--go)}
   .todo-item.on{outline:2px solid var(--accent); outline-offset:1px}
-  .card.mean{display:block}
-  .mean-head{display:flex; align-items:center; gap:12px; margin-bottom:10px}
-  .mean-head .gloss{flex:1 1 auto; min-width:0}
   .statusrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:8px}
   .statusrow .msg{margin-top:0}
 
@@ -201,6 +198,7 @@
     <div class="tabs" id="tabs">
       <button class="tab on" data-tab="review"><span data-t="stw.tab.review">To review</span><span class="n" id="n-review"></span></button>
       <button class="tab" data-tab="flags"><span data-t="stw.tab.flags">Reports</span><span class="n" id="n-flags"></span></button>
+      <button class="tab" data-tab="translate"><span data-t="trans.title">Translate</span><span class="n" id="n-translate"></span></button>
       <button class="tab" data-tab="hidden"><span data-t="stw.tab.hidden">Hidden</span><span class="n" id="n-hidden"></span></button>
       <button class="tab" data-tab="all"><span data-t="stw.tab.all">All</span><span class="n" id="n-all"></span></button>
       <button class="tab" data-tab="builtin"><span data-t="stw.tab.builtin">Built-in</span><span class="n" id="n-builtin"></span></button>
@@ -223,7 +221,8 @@
 <script>AFDTools.mountHead(document.getElementById("head"), "words"); AFDTools.mountSignin(document.getElementById("signin")); AFDTools.paint();</script>
 <script type="module">
 import { stewardPage, say, code } from "./afd-steward.js?v=b0102f";
-import { initCard, meaningBlock } from "./afd-card.js?v=b0102f";   // what a sentence means: the card's own form
+import { initCard } from "./afd-card.js?v=b0102f";
+import { mountTranslate } from "./afd-translate.js?v=b0102f";
 import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp, deleteField, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, deleteObject, getDownloadURL, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 // reports & notes to contributors (10-26)
@@ -261,47 +260,23 @@ async function load(){
     try{ await loadFlags(); }catch(e){ console.warn("[steward] reports", e); flagGroups = []; }
     try{ await loadHelp(); }catch(e){ console.warn("[steward] inbox", e); helpMsgs = []; }
     paint();
-    loadSentences();
+    trans.load(words);
   }catch(e){
     $("list").innerHTML = '<div class="empty">' + H("tools.err.load", { code: code(e) }) + '</div>';
   }
 }
-/* ---- sentences with no meaning (2027-01-02) --------------------------------
-   Every public sentence that has neither an Arabic nor an English meaning, in one
-   list with the form open, so a helper can listen and type down the page. Only
-   words whose count says they have a sentence are asked, after the page is up. */
-let noMeaning = null;      // [{ w, r }], or null until read
-const saved = new Set();   // done on this visit: they stay put until a refresh, so the list never jumps
-async function loadSentences(){
-  const mine = lastLoad;
-  const lists = await Promise.all(words.filter(w => live(w) && (w.d.voices || {}).context > 0).map(async w => {
-    try{
-      const snap = await getDocs(query(collection(db, "afd_entries", w.id, "recordings"), where("allowPlayback", "==", true)));
-      return snap.docs.map(s => ({ ...s.data(), recordingId: s.id, entryId: w.id }))
-        .filter(r => (r.type || r.phase) === "context" && r.storagePath && !(r.meaning && (r.meaning.ar || r.meaning.en)))
-        .map(r => ({ w, r: { ...r, type: "context" } }));
-    }catch(e){ console.warn("[steward] sentences", w.id, e); return []; }
-  }));
-  if(mine !== lastLoad) return;                // a newer load is on its way
-  noMeaning = lists.flat(); saved.clear();
-  if(tab === "todo-mean") paint(); else paintTodo();
-}
-const leftToMean = () => (noMeaning || []).filter(x => !saved.has(x.r.recordingId)).length;
-function paintMeaning(){
-  const list = $("list");
-  if(!noMeaning){ list.innerHTML = AFDCore.dotsHTML(true); return; }
-  list.innerHTML = noMeaning.length ? "" : '<div class="empty">' + H("stw.todo.done") + '</div>';
-  noMeaning.forEach(({ w, r }) => {
-    const d = w.d, el = document.createElement("div"); el.className = "card mean";
-    const face = d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : (d.pic ? AFDCore.picHTML(d.pic) : AFDCore.wordPicture(w.id) || "?");
-    el.innerHTML = `<div class="mean-head"><div class="thumb">${face}</div>` +
-      `<div class="gloss">${esc(d.gloss || "")}${d.glossAr ? `<span class="ar" dir="rtl">${esc(d.glossAr)}</span>` : ""}</div>` +
-      `<button type="button" class="btn mean-play">▶ ${esc(T("stw.voice.context"))}</button></div>`;
-    el.querySelector(".mean-play").onclick = () => playTake(r);
-    el.appendChild(meaningBlock(r, { open: !(r.meaning && (r.meaning.ar || r.meaning.en)),
-      onSaved: x => { if(x.meaning && (x.meaning.ar || x.meaning.en)) saved.add(x.recordingId); else saved.delete(x.recordingId); paintTodo(); } }));
-    list.appendChild(el);
-  });
+/* ---- translate sentences (2027-01-02) --------------------------------------
+   The list itself is afd-translate.js, shared with translate.html, where a helper
+   who is not a steward does the same work. Built once per load and only moved in
+   and out of the page, so changing tab never loses what was typed. */
+const transBox = document.createElement("div");
+const trans = mountTranslate(transBox, { db, store, onCount: () => { paintTodo(); $("n-translate").textContent = trans.left() || ""; } });
+function paintTranslate(){
+  const list = $("list"); list.innerHTML = "";
+  const tip = document.createElement("div"); tip.className = "tip";
+  const url = new URL("translate.html", location.href).href;
+  tip.innerHTML = H("trans.helper") + ` <a href="translate.html" target="_blank" rel="noopener" dir="ltr">${esc(url)}</a>`;
+  list.append(transBox, tip);
 }
 $("refresh").onclick = e=>{ e.preventDefault(); say("msg", null); load(); };
 
@@ -328,7 +303,7 @@ const TODO = [
   ["todo-ar",    "🔤", "stw.todo.ar",     () => words.filter(needAr).length],
   ["todo-spell", "✍️", "stw.todo.spell",  () => words.filter(needSpell).length],
   ["todo-voice", "🎙️", "stw.todo.voice",  () => words.filter(needVoice).length],
-  ["todo-mean",  "💬", "stw.todo.mean",   () => noMeaning ? leftToMean() : null],
+  ["translate",  "💬", "stw.todo.mean",   () => trans.left()],
   ["flags",      "🚩", "stw.todo.flags",  () => (flagGroups || []).filter(g => g.open).length],
   ["review",     "🆕", "stw.todo.review", () => words.filter(inReview).length],
 ];
@@ -349,7 +324,7 @@ function paintTodo(){
 let lastLoad = 0;
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "visible" && !$("panel").classList.contains("hidden") && Date.now() - lastLoad > 20000
-     && tab !== "todo-mean") load();     // not while someone is writing meanings down the list
+     && tab !== "translate") load();     // not while someone is writing down the list
 });
 
 document.querySelectorAll("#tabs .tab").forEach(b=>{
@@ -360,10 +335,10 @@ document.querySelectorAll("#tabs .tab").forEach(b=>{
 const TITLE = { review:"tools.nav.words", all:"tools.nav.words", hidden:"stw.title.hidden", builtin:"stw.title.builtin",
                 flags:"stw.tab.flags", coverage:"stw.tab.coverage", stats:"stw.tab.stats", inbox:"stw.tab.inbox",
                 "todo-ar":"stw.todo.ar", "todo-spell":"stw.todo.spell", "todo-voice":"stw.todo.voice",
-                "todo-mean":"stw.todo.mean" };
+                translate:"trans.title" };
 const LEAD  = { review:"stw.lead.words", all:"stw.lead.words", builtin:"stw.lead.builtin",
                 "todo-ar":"stw.todo.lead.ar", "todo-spell":"stw.todo.lead.spell", "todo-voice":"stw.todo.lead.voice",
-                "todo-mean":"stw.todo.lead.mean" };
+                translate:"trans.lead" };
 function paintHead(){
   const t = $("title"), l = $("lead");
   t.dataset.t = TITLE[tab] || "tools.nav.words"; t.innerHTML = H(t.dataset.t);
@@ -380,12 +355,13 @@ function paint(){
   $("n-all").textContent    = words.filter(inAll).length;
   $("n-builtin").textContent = words.filter(inSeeds).length;
   $("n-flags").textContent  = (flagGroups || []).filter(g => g.open).length || "";
+  $("n-translate").textContent = trans.left() || "";
   $("n-inbox").textContent  = (helpMsgs || []).filter(m => !m.d.resolvedAt).length || "";
   if(tab === "flags"){ paintFlags(); return; }
   if(tab === "coverage"){ paintCoverage(); return; }
   if(tab === "stats"){ paintStats(); return; }
   if(tab === "inbox"){ paintInbox(); return; }
-  if(tab === "todo-mean"){ paintMeaning(); return; }
+  if(tab === "translate"){ paintTranslate(); return; }
   const shown = words.filter(FILTER[tab]);
   const list = $("list"); list.innerHTML = "";
   if(!shown.length){ list.innerHTML = '<div class="empty">' + H(EMPTY[tab]) + '</div>'; return; }

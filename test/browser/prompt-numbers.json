@@ -1001,6 +1001,18 @@
   "A11.421": "screen:mean.words.hint",
   "A11.422": "screen:mean.offline",
   "A11.423": "screen:stw.todo.mean",
-  "A11.424": "screen:stw.todo.lead.mean"
+  "A11.424": "screen:trans.title",
+  "A11.425": "screen:trans.lead",
+  "A11.426": "screen:trans.count",
+  "A11.427": "screen:trans.f.todo",
+  "A11.428": "screen:trans.f.words",
+  "A11.429": "screen:trans.f.all",
+  "A11.430": "screen:trans.listen",
+  "A11.431": "screen:trans.slow",
+  "A11.432": "screen:trans.next",
+  "A11.433": "screen:trans.en",
+  "A11.434": "screen:trans.end",
+  "A11.435": "screen:trans.helper",
+  "A11.436": "screen:trans.signin"
  }
 }

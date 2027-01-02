@@ -964,7 +964,8 @@ function smChips(list){
   return `<span class="sm-words" dir="${l === "ar" ? "rtl" : "ltr"}" lang="${l}">` +
          list.map(w => `<span class="sm-w">${escapeHtml(w)}</span>`).join("") + `</span>`;
 }
-// opts.open: start in the form (the steward's list). opts.onSaved(rec): after a save.
+// opts.bulk (afd-translate.js): the form stays open, Arabic then word by word in
+// plain sight, English folded; onSaved(rec) after a write, next() after Save.
 function meaningBlock(rec, opts){
   opts = opts || {};
   const m = CFG.mode();
@@ -999,14 +1000,16 @@ function meaningBlock(rec, opts){
     const list = w && Array.isArray(w.list) ? w.list : [];
     const field = (k, dir) => `<label class="sm-field"><span>${AFDCore.tHTML("card.edit." + k, m)}</span>` +
       `<textarea rows="2" maxlength="${SM_MAX}" data-k="${k}" dir="${dir}" lang="${k}"${canWrite(k) ? "" : " readonly"}></textarea></label>`;
+    const fold = (key, open, body) => `<details class="sm-more"${open ? " open" : ""}><summary>${AFDCore.tHTML(key, m)}</summary>${body}</details>`;
+    const words = `<p class="sm-hint">${AFDCore.tHTML("mean.words.hint", m)}</p>` +
+      `<textarea rows="2" maxlength="600" data-k="words" dir="auto" aria-label="${escapeHtml(AFDCore.t("mean.words", m))}"${canWrite("words") ? "" : " readonly"}></textarea>` +
+      `<div class="sm-prev" aria-live="polite"></div>`;
     box.hidden = false;
-    box.innerHTML = `<div class="sm-edit">` + field("ar", "rtl") + field("en", "ltr") +
-      `<details class="sm-more"${list.length ? " open" : ""}><summary>${AFDCore.tHTML("mean.words", m)}</summary>` +
-        `<p class="sm-hint">${AFDCore.tHTML("mean.words.hint", m)}</p>` +
-        `<textarea rows="2" maxlength="600" data-k="words" dir="auto"${canWrite("words") ? "" : " readonly"}></textarea>` +
-        `<div class="sm-prev" aria-live="polite"></div></details>` +
-      `<div class="sm-btns"><button type="button" class="sm-save">${AFDCore.tHTML("card.edit.save", m)}</button>` +
-      (opts.open ? "" : `<button type="button" class="sm-cancel">${AFDCore.tHTML("card.cancel", m)}</button>`) +
+    box.innerHTML = `<div class="sm-edit">` + field("ar", "rtl") +
+      (opts.bulk ? fold("mean.words", true, words) + fold("trans.en", !!part("en"), field("en", "ltr"))
+                 : field("en", "ltr") + fold("mean.words", list.length, words)) +
+      `<div class="sm-btns"><button type="button" class="sm-save">${AFDCore.tHTML(opts.bulk ? "trans.next" : "card.edit.save", m)}</button>` +
+      (opts.bulk ? "" : `<button type="button" class="sm-cancel">${AFDCore.tHTML("card.cancel", m)}</button>`) +
       `</div><p class="sm-msg" role="status"></p></div>`;
     const f = k => box.querySelector(`[data-k="${k}"]`);
     f("ar").value = (part("ar") || {}).text || "";
@@ -1017,6 +1020,10 @@ function meaningBlock(rec, opts){
     box.querySelector(".sm-edit").addEventListener("click", e => e.stopPropagation());
     const cancel = box.querySelector(".sm-cancel"); if(cancel) cancel.addEventListener("click", paint);
     box.querySelector(".sm-save").addEventListener("click", () => save(f));
+    if(opts.bulk) box.querySelector(".sm-edit").addEventListener("keydown", e => {
+      if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); save(f); } });
+    const was = KEYS.map(k => f(k).value).join("\n");
+    box.dirty = () => !!box.querySelector(".sm-edit") && KEYS.map(k => f(k).value).join("\n") !== was;
     if(focus) f("ar").focus();
   }
 
@@ -1042,22 +1049,23 @@ function meaningBlock(rec, opts){
       patch["meaning." + k] = val ? stamp(val) : deleteField();
       if(val) next[k] = { ...val, by: me }; else delete next[k];
     }
-    if(!Object.keys(patch).length){ if(!opts.open) paint(); return; }
+    if(!Object.keys(patch).length){ if(opts.bulk) opts.next(); else paint(); return; }
     // offline, the write would wait unseen and the button hang: keep the words in the form
     if(navigator.onLine === false){ msg.innerHTML = AFDCore.tHTML("mean.offline", m); return; }
     btn.disabled = true; msg.textContent = "";
     try{
       await updateDoc(doc(CFG.db, "afd_entries", rec.entryId, "recordings", rec.recordingId), patch);
-      rec.meaning = next; opts.open = false;
-      paint();
-      if(opts.onSaved) opts.onSaved(rec);
+      rec.meaning = next;
+      if(!opts.bulk){ paint(); return; }
+      edit(false);                          // as saved, and no longer "unsaved"
+      opts.onSaved(rec); opts.next();
     }catch(e){
       console.warn("[AFD] meaning", e);
       msg.innerHTML = AFDCore.tHTML("card.failed", m); btn.disabled = false;
     }
   }
 
-  if(opts.open && me) edit(false); else paint();
+  if(opts.bulk && me) edit(false); else paint();
   // a steward may also change what others wrote; known a moment later
   if(me) amSteward().then(s => { if(!s) return; steward = true;
     if(box.querySelector(".sm-edit")) box.querySelectorAll("[readonly]").forEach(x => x.removeAttribute("readonly"));
