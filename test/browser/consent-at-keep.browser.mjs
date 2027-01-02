@@ -134,5 +134,27 @@ await scenario("recording an elder on a phone whose owner already consented asks
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
+// 2027-01-02: the sheet with the hold button opened BEHIND the gate (same z-index, earlier
+// in the page), so nobody could say yes and Keep never unlocked. Real pointer presses here:
+// dispatched events reach a covered button and hid this.
+await scenario("a first-time speaker can say yes and keep the word, by touch alone", async ()=>{
+  const { page, state } = await newPage(browser, srv.url, { fs:FS, user:USER, init:AUTO });
+  await page.goto(srv.url + "/recorder.html#ent_camel"); await page.waitForTimeout(1400);
+  await toRecorder(page); await record(page);
+  await page.click("#keepBtn"); await page.waitForSelector("#consentGate.open");
+  await page.click("#grantRecordBtn"); await page.waitForSelector("#grantProof.open"); await page.waitForTimeout(500);
+  await shot(page, "hold-to-say-yes");
+  const onTop = await page.evaluate(()=>{ const r = document.getElementById("grantRecBtn").getBoundingClientRect(); const e = document.elementFromPoint(r.x+r.width/2, r.y+r.height/2); return !!(e && e.closest("#grantRecBtn")); });
+  ok("the hold button is in front of the permission screen", onTop);
+  if(!onTop) return;
+  const b = await page.locator("#grantRecBtn").boundingBox();
+  await page.mouse.move(b.x+b.width/2, b.y+b.height/2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up();
+  await page.click("#grantConfirmBtn", { timeout:5000 });
+  await page.waitForFunction(()=> !document.getElementById("cgKeep").disabled, null, { timeout:5000 });
+  await page.click("#cgKeep", { timeout:5000 }); await page.waitForTimeout(1200);
+  ok("the word is kept and uploaded", (await uploadedRecs(page))===1, String(await uploadedRecs(page)));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
 await browser.close(); srv.close();
 finish();
