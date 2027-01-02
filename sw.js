@@ -11,7 +11,12 @@
  *     NAV_TIMEOUT_MS does the last cached copy open instead.
  *   • Same-origin files with a ?v= stamp: cache-first. The stamp changes every
  *     publish (sync-stamp.sh), so a stamped URL's bytes never change — safe to
- *     reuse. Older stamps of the same file are pruned as new ones arrive.
+ *     reuse.
+ *   • ONE VERSION (2027-01-02): when a page arrives from a new publish, every kept
+ *     page and the files it names are fetched again in the background
+ *     (refreshShell). Older files go only once the whole new set is in. Before
+ *     this, opening the dictionary threw away the files an older kept recorder
+ *     needed: it then opened with the wrong code, or offline with none.
  *   • Other same-origin files (icons, images): network-first, cache fallback.
  *   • Firebase SDK (www.gstatic.com/firebasejs/<version>/…) and Google Fonts:
  *     cache-first — versioned, immutable URLs.
@@ -39,14 +44,8 @@ const CORE = ["./", "index.html", "recorder.html", "add.html", "welcome.html",
               "manifest.webmanifest", "favicon.svg"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil((async () => {
-    const c = await caches.open(CACHE);
-    // Best-effort per file: one missing page must not abort the whole install.
-    await Promise.all(CORE.map(async (u) => {
-      try { const r = await fetch(u, { cache: "no-cache" }); if (r.ok) await c.put(u, r); } catch (_) {}
-    }));
-    self.skipWaiting();
-  })());
+  // Best-effort: whatever can't be fetched now is tried again on the next visit.
+  e.waitUntil(refreshShell().catch(() => {}).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -71,9 +70,9 @@ self.addEventListener("fetch", (e) => {
   const sameOrigin = url.origin === self.location.origin;
 
   if (req.mode === "navigate" && sameOrigin) { e.respondWith(navigate(e)); return; }
-  if (sameOrigin && url.searchParams.has("v")) { e.respondWith(cacheFirst(req, true)); return; }
+  if (sameOrigin && url.searchParams.has("v")) { e.respondWith(cacheFirst(req)); return; }
   if (sameOrigin && !url.pathname.endsWith("sw.js")) { e.respondWith(networkFirst(req)); return; }
-  if (isImmutableExternal(url)) { e.respondWith(cacheFirst(req, false)); return; }
+  if (isImmutableExternal(url)) { e.respondWith(cacheFirst(req)); return; }
   // anything else: not ours — let the browser handle it normally
 });
 
@@ -84,11 +83,20 @@ async function navigate(e) {
   // A plain fetch() honours the HTTP cache, and GitHub Pages lets a page be
   // reused for 10 minutes — so just after a publish one page could load the new
   // build while another still showed the old one.
+  let fresh = null;
   const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(async (r) => {
-    if (r && r.ok) await c.put(stripQuery(req.url), r.clone());   // one copy per page, ignoring ?query/#hash
+    if (r && r.ok) fresh = r.clone();
     return r;
   });
-  e.waitUntil(net.catch(() => {}));                                // let the refresh finish even after we answer
+  // kept after we answer, with the files it names; then the other pages follow
+  e.waitUntil(net.then(async () => {
+    if (!fresh) return;
+    const html = await fresh.clone().text(), stamp = stampOf(html);
+    await keepFiles(c, html, req.url, new Set());
+    await c.put(stripQuery(req.url), fresh);                       // one copy per page, ignoring ?query/#hash
+    const kept = await c.match(markURL());
+    if (stamp && !(kept && await kept.text() === stamp)) await refreshShell();
+  }).catch(() => {}));
   const timeout = new Promise((res) => setTimeout(() => res(null), NAV_TIMEOUT_MS));
   try {
     const r = await Promise.race([net, timeout]);
@@ -100,14 +108,13 @@ async function navigate(e) {
   return net;                                                      // nothing cached: wait on the network after all
 }
 
-async function cacheFirst(req, pruneOlderStamps) {
+async function cacheFirst(req) {
   const c = await caches.open(CACHE);
   const hit = await c.match(req);
   if (hit) return hit;
   const r = await fetch(req);
   if (r && (r.ok || r.type === "opaque")) {
     await c.put(req, r.clone());
-    if (pruneOlderStamps) prune(c, req.url);
   }
   return r;
 }
@@ -125,16 +132,62 @@ async function networkFirst(req) {
   }
 }
 
-// Drop cached copies of the same file under an older ?v= stamp.
-async function prune(c, keepUrl) {
-  const keep = new URL(keepUrl);
+/* ---- one version of everything kept ------------------------------------- */
+const STAMPED = /["'(]([\w.\/-]+\?v=(b\w+))["')]/g;                // "afd-core.js?v=b0102i"
+const stampOf = (text) => (text.match(/\?v=(b\w+)/) || [])[1] || "";
+const markURL = () => new URL("__shell-stamp", self.registration.scope).href;   // which version is kept whole
+
+let refreshing = null;
+function refreshShell() { return refreshing || (refreshing = refreshAll().finally(() => { refreshing = null; })); }
+
+async function refreshAll() {
+  const c = await caches.open(CACHE), scope = self.registration.scope;
+  const first = await fetch(scope, { cache: "no-cache" });
+  if (!first.ok) throw new Error("shell " + first.status);
+  const stamp = stampOf(await first.text());
+  // the core pages, and any other page this phone has opened
+  const pages = new Set(CORE.map((u) => new URL(u, scope).href));
+  for (const k of await c.keys()) if (/(\/|\.html)$/.test(new URL(k.url).pathname) && k.url.startsWith(scope)) pages.add(stripQuery(k.url));
+  const seen = new Set();
+  const done = await Promise.all([...pages].map((u) => keepPage(c, u, stamp, seen).catch(() => false)));
+  if (!stamp || done.includes(false)) return;                      // not whole yet: the older files stay
   for (const k of await c.keys()) {
-    const u = new URL(k.url);
-    if (u.origin === keep.origin && u.pathname === keep.pathname
-        && u.searchParams.has("v") && u.searchParams.get("v") !== keep.searchParams.get("v")) {
-      await c.delete(k);
-    }
+    const v = new URL(k.url).searchParams.get("v");
+    if (v && k.url.startsWith(scope) && v !== stamp) await c.delete(k);
   }
+  await c.put(markURL(), new Response(stamp));
+}
+
+// A page is kept only after every file it names, so a kept page always opens.
+async function keepPage(c, href, stamp, seen) {
+  const r = await fetch(href, { cache: "no-cache", credentials: "same-origin" });
+  if (r.status === 404) return true;                               // not published (or no longer)
+  if (!r.ok) return false;
+  if (/\.html$|\/$/.test(new URL(href).pathname)) {
+    const html = await r.clone().text(), v = stampOf(html);
+    if (v && v !== stamp) return false;                            // a publish is still arriving
+    await keepFiles(c, html, href, seen);
+  }
+  await c.put(href, r);
+  return true;
+}
+
+// The ?v= files a page or script names, and the ones those name in turn.
+async function keepFiles(c, text, base, seen) {
+  const urls = [...text.matchAll(STAMPED)].map((m) => new URL(m[1], base).href);
+  await Promise.all([...new Set(urls)].map(async (u) => {
+    if (!u.startsWith(self.registration.scope)) return;
+    let r = await c.match(u);
+    if (!r) {
+      r = await fetch(u);
+      if (r.status === 404) return;
+      if (!r.ok) throw new Error(u + " " + r.status);
+      await c.put(u, r.clone());
+    }
+    if (seen.has(u)) return;
+    seen.add(u);
+    if (/\.js$/.test(new URL(u).pathname)) await keepFiles(c, await r.text(), u, seen);
+  }));
 }
 
 function stripQuery(href) { const u = new URL(href); u.search = ""; u.hash = ""; return u.href; }

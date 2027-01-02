@@ -517,6 +517,10 @@ From the improvement review (project doc `claude/improvement-review-2026-10-16.m
   Write-once, so the phone keeps them. *Private*, not public, on purpose: no shared
   cache holds a withdrawn voice or a photo a steward took down.
 - **✅ Offline page list** (sw.js) gains help, howto and the walkthrough.
+- **✅ Kept copies are one version** (2027-01-02, sw.js): a phone opened a recorder from
+  November beside that day's shared code. After a publish, the first page opened with
+  signal now refreshes every kept page and its files, and the old set goes only when the
+  new one is whole. Checked in `offline-shell.browser.mjs`.
 - **✅ Matcher ceiling: 3 instances** (`deploy-service.sh`, `set-warm.sh`). /search is
   public; without a cap Cloud Run's default allows dozens of 8 GiB copies.
 - **✅ Field error log** (`afd_client_errors`, `AFDCore.report`). Failed search /
