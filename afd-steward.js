@@ -15,7 +15,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { startAppCheck } from "./afd-appcheck.js?v=b1230c";
+import { startAppCheck } from "./afd-appcheck.js?v=b0102a";
 
 const $ = id => document.getElementById(id);
 const T = (k, v) => window.AFDTools.text(k, v);
