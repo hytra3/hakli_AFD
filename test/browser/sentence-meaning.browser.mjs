@@ -35,6 +35,12 @@ await scenario("writing what a sentence means, on the card", async ()=>{
   await page.fill('.sm [data-k="ar"]', "طلعت الشمس من وراء الجبل");
   await page.fill('.sm [data-k="en"]', "The sun rose behind the mountain");
   await page.click(".sm-more summary");
+  // the hint's own examples: commas and joined words each give two Hakli words
+  for(const [typed, want] of [["my father, came", "my father|came"], ["my-father came", "my-father|came"], ["مطر غزير، نزل", "مطر غزير|نزل"], ["مطر-غزير نزل", "مطر-غزير|نزل"]]){
+    await page.fill('.sm [data-k="words"]', typed);
+    const got = (await page.locator(".sm-prev .sm-w").allTextContents()).join("|");
+    ok("two words: " + typed, got === want && (await page.locator(".sm .sm-hint").allTextContents()).join(" ").includes(typed), got);
+  }
   await page.fill('.sm [data-k="words"]', "طلعت، الشمس، من وراء، الجبل");
   const chips = await page.locator(".sm-prev .sm-w").allTextContents();
   ok("commas part the words, so one Hakli word can have two in Arabic", chips.join("|") === "طلعت|الشمس|من وراء|الجبل", chips.join("|"));
