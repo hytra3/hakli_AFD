@@ -6,7 +6,7 @@
     2 ADD YOUR VOICE ("+ Add a recording" on the card → recorder → hold amber → keep)
     3 A NEW WORD (+ → say · show · share)
   SEGMENTS: one job per clip, looping — ?scene=find | hear | record | sentence |
-    meaning | add (or a comma list). Sentence and meaning left the front door on
+    say | add | elder (or a comma list). Sentence and meaning left the front door on
     10-15; they live here. welcome.html embeds the default (no ?scene).
   WORDS (10-12): every word comes from afd-core.js STRINGS, so it is in the prompts
   tool and a corrected line reaches this page. Inside the phone: the app's own
@@ -255,6 +255,42 @@
   .abtn.press{transform:scale(.97)}
   .thanks{font-size:52px;line-height:1;margin:18px 0 6px}
 
+  /* ---------- SOMEONE ELSE'S VOICE (?scene=elder) ---------- */
+  /* two people first, no phone in sight: asking happens between them */
+  .pair{padding:34px 14px 20px;align-items:center;justify-content:center}
+  .pair svg{width:100%;height:auto;display:block}
+  .pair .ln{fill:none;stroke:var(--mountain);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .pair .fl{fill:var(--cloud)} .pair .wrapc{fill:#F3E4CF}
+  .pair .bub,.pair .ph{opacity:0;transition:opacity .35s}
+  .pair.ask .b-ask,.pair.no .b-no,.pair.yes .b-yes,.pair.hear .ph{opacity:1}
+  .pair .b-no .ln{stroke:var(--alert)} .pair .b-yes .ln{stroke:var(--monsoon);stroke-width:5} .pair .b-no .mk{stroke-width:5}
+  .pair .wv{fill:none;stroke:var(--amber);stroke-width:3.5;stroke-linecap:round}
+  .pair.hear .wv{animation:wv 1.5s ease-in-out infinite} .pair.hear .wv.w2{animation-delay:.25s}
+  @keyframes wv{0%,100%{opacity:.15}50%{opacity:1}}
+  /* the recorder's first card: who is speaking? */
+  .whov{padding:96px 18px 20px;direction:rtl}
+  .whov .card{padding:18px 16px 16px}
+  .whov h4,.esheet h4{font:600 19px/1.35 var(--sans);color:var(--ink);margin:0 0 12px}
+  .ck{display:flex;align-items:flex-start;gap:10px;font:500 14px/1.5 var(--sans);color:var(--ink);padding:8px;border-radius:12px;transition:box-shadow .25s}
+  .ck i{flex:0 0 auto;width:22px;height:22px;margin-top:1px;border-radius:6px;border:2px solid var(--mist-2);background:var(--cloud);display:grid;place-items:center;
+    font:700 14px/1 var(--sans);color:transparent;transition:background .2s}
+  .ck.on i{background:var(--mountain);border-color:var(--mountain);color:#fff}
+  .whov .ck.on{box-shadow:0 0 0 2px var(--amber)}
+  /* the permission sheet, and the spoken yes inside it */
+  .eshade{position:absolute;inset:0;z-index:6;background:rgba(23,36,31,.45);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .35s}
+  .eshade.on{opacity:1}
+  .esheet{width:100%;background:var(--cloud);border-radius:24px 24px 0 0;padding:20px 16px 22px;direction:rtl}
+  .enote{background:rgba(198,135,63,.14);border-radius:12px;padding:10px 12px;font:600 14px/1.55 var(--sans);color:var(--ink);margin:0 0 8px}
+  .esheet .ck{font-size:12.5px;padding:5px 4px}
+  .esheet .abtn.sec{background:var(--cloud);color:var(--mountain);border:1.5px solid var(--mist-2);font-size:15px}
+  .esheet .abtn.saved{border-color:var(--monsoon);color:var(--monsoon)}
+  .esheet .abtn.off{opacity:.4}
+  .esheet .gr{display:none} .eshade.grant .gt{display:none} .eshade.grant .gr{display:block}
+  .gr .ahint{font:400 15px/1.7 var(--sans);color:var(--ink-soft);margin:0 0 14px}
+  .gr .holdb{background:var(--amber);padding:20px 14px;font-size:17px}
+  .gr .holdb.rec{background:var(--alert)}
+  .gr #gyes{visibility:hidden} .gr.done #gyes{visibility:visible} .gr.done .holdb{opacity:.35}
+
   /* the finger */
   .touch{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:50%;z-index:8;pointer-events:none;
     opacity:0;transform:translate(250px,560px) scale(.9);
@@ -409,6 +445,47 @@
         </div>
       </section>
 
+      <!-- SOMEONE ELSE'S VOICE: two people · who is speaking? · their spoken yes -->
+      <section class="surface pair" id="pair">
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+          <!-- the younger one, left -->
+          <path class="ln fl" d="M18 280v-34c0-30 20-48 46-48s46 18 46 48v34"/>
+          <circle class="ln fl" cx="64" cy="158" r="29"/>
+          <path class="ln" d="M36 150c6-22 44-30 56-4"/>
+          <path class="ln" d="M74 156v3M87 156v3M74 172c4 3 9 3 12 0"/>
+          <!-- the elder, right, head wrapped, leaning on a stick -->
+          <path class="ln fl" d="M172 280v-30c0-32 22-50 52-50s52 18 52 50v30"/>
+          <path class="ln wrapc" d="M190 166c-6-36 14-52 36-52s42 18 36 54c-2 16 4 26 8 36-18 14-70 14-86 0 4-10 8-20 6-38z"/>
+          <path class="ln fl" d="M202 156c0-18 10-26 22-26s24 8 24 26-10 32-23 32-23-14-23-32z"/>
+          <path class="ln" d="M211 154v3M226 154v3M210 171c5 4 11 4 15 0M207 146c3-2 6-2 8 0M222 146c3-2 6-2 8 0"/>
+          <path class="ln" d="M160 280v-62c0-12 16-12 16 0"/>
+          <!-- what is said -->
+          <g class="bub b-ask"><path class="ln fl" d="M30 20h80a16 16 0 0 1 16 16v44a16 16 0 0 1-16 16H84l-12 18-4-18H30a16 16 0 0 1-16-16V36a16 16 0 0 1 16-16z"/><path class="ln" style="stroke-width:5" d="M82 44c-10-8-24-2-23 9 1 9 12 9 12 19M71 83v1"/></g>
+          <g class="bub b-no"><path class="ln fl" d="M190 10h80a16 16 0 0 1 16 16v44a16 16 0 0 1-16 16h-30l-6 16-10-16h-34a16 16 0 0 1-16-16V26a16 16 0 0 1 16-16z"/><path class="ln mk" d="M216 34l28 28M244 34l-28 28"/></g>
+          <g class="bub b-yes"><path class="ln fl" d="M190 10h80a16 16 0 0 1 16 16v44a16 16 0 0 1-16 16h-30l-6 16-10-16h-34a16 16 0 0 1-16-16V26a16 16 0 0 1 16-16z"/><path class="ln" d="M212 50l13 13 26-30"/></g>
+          <!-- listening together -->
+          <g class="ph" transform="translate(-4 0)"><rect class="ln fl" x="121" y="204" width="36" height="62" rx="7"/><path class="ln" d="M134 257h10"/><path d="M132 222l16 11-16 11z" fill="#C6873F"/>
+            <path class="wv" d="M126 190c8-7 18-7 26 0"/><path class="wv w2" d="M117 176c13-12 31-12 44 0"/></g>
+        </svg>
+      </section>
+      <section class="surface whov" id="whov">
+        <div class="card"><h4 data-k="who.title"></h4>
+          <div class="ck" id="ckAgent"><i>✓</i><span data-k="speaker.agent"></span></div>
+          <span class="abtn" id="whoGo" data-k="who.start" style="text-align:center"></span></div>
+      </section>
+      <div class="eshade" id="eshade"><div class="esheet">
+        <div class="gt"><h4 data-k="cg.title"></h4>
+          <p class="enote" data-k="cg.agent"></p>
+          <div class="ck"><i>✓</i><span data-k="consent.archive"></span></div>
+          <div class="ck"><i>✓</i><span data-k="consent.ml"></span></div>
+          <div class="ck on"><i>✓</i><span data-k="consent.play"></span></div>
+          <span class="abtn sec" id="askYes" style="text-align:center"></span>
+          <span class="abtn off" id="cgk" data-k="cg.keep" style="text-align:center"></span></div>
+        <div class="gr" id="gr"><p class="ahint" data-k="grant.proof.ask"></p>
+          <span class="abtn holdb" id="ghold" style="text-align:center"></span>
+          <span class="abtn" id="gyes" data-k="grant.proof.confirm" style="text-align:center"></span></div>
+      </div></div>
+
       <div class="touch" id="touch"></div>
     </div>
   </div>
@@ -447,7 +524,8 @@
   const setCap=(k)=>{const en=E(k);capEl.innerHTML=`<div class="ar">${esc(A(k))}</div>`+(en?`<div class="en">${esc(en)}</div>`:'');};
   let ribbons=[];
   const setRibbon=(i)=>ribbons.forEach((r,k)=>r.classList.toggle('on',k===i));
-  const showOnly=(el)=>[find,recs,addv].forEach(x=>x.classList.toggle('on',x===el));
+  const pair=$('pair'), whov=$('whov'), ckAgent=$('ckAgent'), whoGo=$('whoGo'), eshade=$('eshade'), askYes=$('askYes'), cgk=$('cgk'), gr=$('gr'), ghold=$('ghold'), gyes=$('gyes');
+  const showOnly=(el)=>[find,recs,addv,pair,whov].forEach(x=>x.classList.toggle('on',x===el));
   const showFind=()=>showOnly(find);
   const showRecs=()=>showOnly(recs);
   const showAdd=()=>showOnly(addv);
@@ -499,6 +577,13 @@
   function stopVoice(){rescard.classList.remove('playing');rcplay.textContent='▶';}
   function resetAll(){park();stopVoice();rcplay.classList.remove('press');saypill.classList.remove('press');
     fmic.classList.remove('press');recIdle();resetCard();resetAdd();setRecs('idle');silLabel.textContent=A('status.ready');}
+  // someone else's voice: the two people, and the permission sheet
+  const setPair=(st)=>{showOnly(pair);pair.className='surface pair on '+st;};
+  const press=(el,sc)=>{moveTouch(el,sc||.88);contact();el.classList.add('press');};
+  function setYes(ok){askYes.textContent=(ok?'✓ ':'')+A(ok?'grant.proof.saved':'consent.record');askYes.classList.toggle('saved',ok);cgk.classList.toggle('off',!ok);}
+  const gidle=()=>{ghold.classList.remove('rec','press');ghold.textContent=A('grant.proof.hold');};
+  function resetElder(){ckAgent.classList.remove('on');eshade.className='eshade';gr.classList.remove('done');gidle();setYes(false);
+    [whoGo,askYes,cgk,gyes,keep].forEach(x=>x.classList.remove('press'));}
   const toResults=()=>{showFind();setFind('results');fhint.textContent=A('result.here');};
   const SCENES={
     // 1 · find: hold the green circle, say the word, let go
@@ -572,6 +657,35 @@
       {t:9800,fn(){moveTouch(ashare,.9);contact();ashare.classList.add('press');}},
       {t:10600,fn(){ashare.classList.remove('press');park();addStep(3);setCap('wt.add.done');}},
       {t:11600},
+    ],
+    // segment only: record an elder. Their yes comes twice, on purpose: face to face
+    // before the phone is out, then aloud in the app before anything is kept.
+    elder:()=>[
+      {t:0,cue:'howto.elder',fn(){resetAll();resetElder();setPair('ask');setCap('wt.elder.ask');}},
+      {t:2600,fn(){setPair('no');setCap('wt.elder.no');}},
+      {t:5200,fn(){setPair('yes');setCap('wt.elder.ok');}},
+      {t:7200,fn(){showOnly(whov);setCap('wt.elder.who');}},
+      {t:7900,fn(){moveTouch(ckAgent.firstElementChild,1);}},
+      {t:8700,fn(){moveTouch(ckAgent.firstElementChild,.86);contact();ckAgent.classList.add('on');}},
+      {t:9900,fn(){moveTouch(whoGo,1);}},
+      {t:10500,fn(){press(whoGo);}},
+      {t:11100,fn(){whoGo.classList.remove('press');park();showRecs();recIdle();stepdots.textContent=PROGRESS;setCap('wt.elder.hold');}},
+      {t:12000,fn(){moveTouch(rbtn,1);}},
+      {t:12700,fn(){press(rbtn,.86);setRecs('rec');recHold();silLabel.textContent=A('status.listening');waveRun(2400);}},
+      {t:15200,fn(){rbtn.classList.remove('press');park();setRecs('review');silLabel.textContent=A('status.ready');setCap('wt.elder.keep');}},
+      {t:16000,fn(){moveTouch(keep,1);}},
+      {t:16700,fn(){press(keep);}},
+      {t:17300,cue:'howto.elder.yes',fn(){keep.classList.remove('press');park();eshade.className='eshade on';setCap('wt.elder.yes');}},
+      {t:19000,fn(){moveTouch(askYes,1);}},
+      {t:19700,fn(){press(askYes);}},
+      {t:20300,fn(){askYes.classList.remove('press');eshade.classList.add('grant');moveTouch(ghold,1);setCap('wt.elder.say');}},
+      {t:21500,fn(){press(ghold,.86);ghold.classList.add('rec');ghold.textContent=A('record.holding');}},
+      {t:24000,fn(){gidle();gr.classList.add('done');moveTouch(gyes,1);}},
+      {t:25000,fn(){press(gyes);}},
+      {t:25600,fn(){gyes.classList.remove('press');eshade.classList.remove('grant');setYes(true);setCap('wt.elder.saved');moveTouch(cgk,1);}},
+      {t:27000,fn(){press(cgk);}},
+      {t:27700,fn(){cgk.classList.remove('press');park();eshade.className='eshade';setPair('hear');setCap('wt.elder.hear');}},
+      {t:31000},
     ],
   };
   // ?scene=hear (or a comma list) plays those segments; no ?scene is the welcome.

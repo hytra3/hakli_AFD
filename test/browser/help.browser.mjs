@@ -1,4 +1,4 @@
-// 10-16: one Help page (help.html) — the six how-to clips, the welcome tour,
+// 10-16: one Help page (help.html) — the seven how-to clips, the welcome tour,
 // "Who can hear my voice?", and "Ask a person" (WhatsApp), which stays hidden
 // until afd-instance.js names someone. Reached from the dictionary's ☰ menu
 // (everyone) and from the account menu (index and recorder).
@@ -25,8 +25,8 @@ await scenario("the Help page", async ()=>{
   await page.goto(srv.url + "/help.html"); await page.waitForTimeout(800);
   const a = await look(page);
   ok("titled from the string table (Arabic first)", a.title === "مساعدة", JSON.stringify(a));
-  ok("six clip tiles, each linking to its how-to clip",
-     a.tiles.join() === ["find","hear","record","sentence","say","add"].map(id=>"howto.html#"+id).join(), JSON.stringify(a.tiles));
+  ok("seven clip tiles, each linking to its how-to clip",
+     a.tiles.join() === ["find","hear","record","sentence","say","add","elder"].map(id=>"howto.html#"+id).join(), JSON.stringify(a.tiles));
   ok("a link to the welcome tour", a.tour === "welcome.html");
   ok("five questions about who can hear my voice, none blank", a.faq === 5 && a.blank === 0, JSON.stringify(a));
   ok("no helper configured → 'Ask a person' is hidden", !a.contact, JSON.stringify(a));

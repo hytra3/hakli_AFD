@@ -1356,6 +1356,19 @@ window.AFDCore = (function(){
     "send.voice.gone":         { en:"This voice isn't available any more.", ar:"لم يعد هذا الصوت متاحًا." },
     // reports that don't hide anything (2027-01-02); Arabic is a draft
     "stw.flag.up":             { en:"still public", ar:"ما زال ظاهرًا للجميع" },
+    // how-to clip 7, record an elder (2027-01-02): the captions, and the tile's name.
+    // Permission wording: for the strongest reviewer. Arabic is a draft.
+    "wt.elder.ask":            { en:"Ask them first. The voice is theirs.", ar:"استأذِن أولًا. فالصوت صوته." },
+    "wt.elder.no":             { en:"If they say no, don't record.", ar:"إن قال لا، فلا تسجّل." },
+    "wt.elder.ok":             { en:"If they say yes, take out the phone.", ar:"إن قال نعم، فأخرِج الهاتف." },
+    "wt.elder.who":            { en:"Say that it is someone else's voice.", ar:"ضع علامة: الصوت لشخصٍ آخر." },
+    "wt.elder.hold":           { en:"You hold the button. They speak.", ar:"أنت تضغط الزرّ، وهو يتكلّم." },
+    "wt.elder.keep":           { en:"Good? Tap “Keep it”.", ar:"جيّد؟ انقر «احفظه»." },
+    "wt.elder.yes":            { en:"Now the app needs their yes.", ar:"الآن يحتاج التطبيق إلى موافقته." },
+    "wt.elder.say":            { en:"They say it aloud, in their own words.", ar:"يقولها بصوته، وبكلماته هو." },
+    "wt.elder.saved":          { en:"Their yes is saved. Keep the word.", ar:"حُفِظت موافقته. احتفظ بالكلمة." },
+    "wt.elder.hear":           { en:"Listen to it together.", ar:"استمِعا إليه معًا." },
+    "wt.howto.elder":          { en:"Record an elder", ar:"سجّل صوت كبير السنّ" },
   };
   /* Lines no page shows any more. They stay in the list, because the prompts
      tool numbers its lines by position and helpers work from those numbers, but

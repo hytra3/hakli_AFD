@@ -142,6 +142,9 @@ window.AFDPrompts = [
     note:"Narration for the one-job clips (hakli-welcome-walkthrough.html?scene=…). Moved out of R1 on 10-15.", items:[
     { key:"howto.sentence", en:"You can also say the word inside a sentence", ar:"ويمكنك أن تقول الكلمة داخل جملة", kind:"narration" },
     { key:"howto.say", en:"And you can say something about the word, in any language", ar:"ويمكنك أن تقول شيئًا عن الكلمة — بأيّ لغة", kind:"narration" },
+    // 2027-01-02: clip 7, a relative recording an elder. Permission wording — strongest reviewer.
+    { key:"howto.elder", en:"To record an elder: ask them first, because the voice is theirs. If they say no, don't record.", ar:"لتسجّل صوت كبير السنّ: استأذِنه أولًا، فالصوت صوته. وإن قال لا، فلا تسجّل.", kind:"narration" },
+    { key:"howto.elder.yes", en:"Before the word is kept, let them say yes aloud, in their own words.", ar:"وقبل أن تُحفَظ الكلمة، دعه يقول موافقته بصوته، وبكلماته هو.", kind:"narration" },
   ]},
   // 11-11 (record-first): the recorder's step-1 screens, spoken for non-readers.
   // The who-is-speaking card, the consent gate at the first keep, and the finish

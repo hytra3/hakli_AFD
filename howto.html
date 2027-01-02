@@ -6,7 +6,7 @@
   once, then loops silently. Words come from afd-core.js (wt.howto.*, prompts tool
   section A10), so a corrected line reaches this page.
   Share one clip by its address: hakli.app/howto.html#hear (find · hear · record ·
-  sentence · meaning · add). Linked from the foot of welcome.html, not from the app.
+  sentence · say · add · elder). Linked from the foot of welcome.html, not from the app.
 -->
 <html lang="ar" dir="rtl">
 <head>
@@ -96,7 +96,7 @@
 const firebaseConfig = window.AFDInstance.firebase;   // afd-instance.js
 const STR = (window.AFDCore && window.AFDCore.STRINGS) || {};
 const W = (k) => { const x = STR[k] || {}; return (mode==="en" ? x.en : (x.ar || x.en)) || ""; };
-// The six clips, in teaching order. `clips` = the spoken howto.* lines each scene
+// The seven clips, in teaching order. `clips` = the spoken howto.* lines each scene
 // narrates (the walkthrough posts them as cues); a tile shows "Hakli" once all are recorded.
 const SEGS = [
   { id:"find",     ic:"🎙️", clips:["howto.find"] },
@@ -105,6 +105,7 @@ const SEGS = [
   { id:"sentence", ic:"💬", clips:["howto.sentence"] },
   { id:"say",      ic:"🗒", clips:["howto.say"] },
   { id:"add",      ic:"🆕", clips:["howto.add"] },
+  { id:"elder",    ic:"🧓", clips:["howto.elder","howto.elder.yes"] },
 ];
 let mode = "ar", cur = null;
 const urls = {}, frame = document.getElementById("frame"), player = document.getElementById("player");
