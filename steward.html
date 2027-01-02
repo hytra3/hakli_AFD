@@ -46,9 +46,10 @@
 <style>
   html[dir="rtl"] .gloss .ar{margin-left:0; margin-right:8px}
 
-  /* tabs: an even grid (8 across, 4 on a phone), so the rows never go ragged */
-  .tabs{display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:6px; margin-top:4px;}
-  @media (max-width:640px){ .tabs{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  /* tabs: one row sized to the words on a laptop, an even grid of 3 on a phone */
+  .tabs{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;}   /* each as wide as its words need */
+  .tabs .tab{flex:1 1 auto}
+  @media (max-width:640px){ .tabs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr));} }
   .tab{display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:14px; padding:5px 6px; font-size:13px; cursor:pointer; text-align:center; font:inherit; font-size:13px}
   .tab.on{background:var(--accent-bg); border-color:var(--accent); color:var(--accent); font-weight:600;}
   .tab .n{font-variant-numeric:tabular-nums; opacity:.8; font-size:12px}
@@ -198,7 +199,7 @@
     <div class="tabs" id="tabs">
       <button class="tab on" data-tab="review"><span data-t="stw.tab.review">To review</span><span class="n" id="n-review"></span></button>
       <button class="tab" data-tab="flags"><span data-t="stw.tab.flags">Reports</span><span class="n" id="n-flags"></span></button>
-      <button class="tab" data-tab="translate"><span data-t="trans.title">Translate</span><span class="n" id="n-translate"></span></button>
+      <button class="tab" data-tab="translate"><span data-t="stw.tab.translate">Translate</span><span class="n" id="n-translate"></span></button>
       <button class="tab" data-tab="hidden"><span data-t="stw.tab.hidden">Hidden</span><span class="n" id="n-hidden"></span></button>
       <button class="tab" data-tab="all"><span data-t="stw.tab.all">All</span><span class="n" id="n-all"></span></button>
       <button class="tab" data-tab="builtin"><span data-t="stw.tab.builtin">Built-in</span><span class="n" id="n-builtin"></span></button>

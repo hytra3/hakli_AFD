@@ -35,6 +35,12 @@ await scenario("writing what a sentence means, on the card", async ()=>{
   await page.fill('.sm [data-k="ar"]', "طلعت الشمس من وراء الجبل");
   await page.fill('.sm [data-k="en"]', "The sun rose behind the mountain");
   await page.click(".sm-more summary");
+  // the hint's own examples: commas and joined words each give two Hakli words
+  for(const [typed, want] of [["my father, came", "my father|came"], ["my-father came", "my-father|came"], ["مطر غزير، نزل", "مطر غزير|نزل"], ["مطر-غزير نزل", "مطر-غزير|نزل"]]){
+    await page.fill('.sm [data-k="words"]', typed);
+    const got = (await page.locator(".sm-prev .sm-w").allTextContents()).join("|");
+    ok("two words: " + typed, got === want && (await page.locator(".sm .sm-hint").allTextContents()).join(" ").includes(typed), got);
+  }
   await page.fill('.sm [data-k="words"]', "طلعت، الشمس، من وراء، الجبل");
   const chips = await page.locator(".sm-prev .sm-w").allTextContents();
   ok("commas part the words, so one Hakli word can have two in Arabic", chips.join("|") === "طلعت|الشمس|من وراء|الجبل", chips.join("|"));
@@ -131,6 +137,17 @@ await scenario("the steward's tab", async ()=>{
   ok("what needs doing counts them", await n() === "2", await n());
   await page.click('#tabs [data-tab="translate"]'); await page.waitForTimeout(300);
   if(SHOTS) await page.screenshot({ path: SHOTS + "/trans-steward.png", fullPage:true });
+  // every tab's label and count fit inside its box, phone and laptop
+  for(const width of [412, 1280]){
+    await page.setViewportSize({ width, height:900 });
+    const tight = await page.evaluate(()=>{ [7, null, 39, 3, 11, 60].forEach((n, i) => { const e = document.querySelectorAll("#tabs .tab")[i].querySelector(".n"); if(n && e) e.textContent = n; });
+      return [...document.querySelectorAll("#tabs .tab")].filter(t => { const r = t.getBoundingClientRect();
+        return [...t.querySelectorAll(".t-ar,.t-en,.n")].some(e => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect();
+          return b.width && (b.left < r.left + 3 || b.right > r.right - 3); }); }).map(t => t.dataset.tab); });
+    ok("tab labels fit at " + width + "px", !tight.length, tight.join());
+    if(width > 640) ok("the tabs stay on one row on a laptop", await page.evaluate(()=> new Set([...document.querySelectorAll("#tabs .tab")].map(t => Math.round(t.getBoundingClientRect().top))).size === 1));
+    if(SHOTS) await page.locator("#tabs").screenshot({ path: `${SHOTS}/tabs-${width}.png` });
+  }
   ok("the address to send a helper", /translate\.html/.test(await page.locator("#list .tip").innerText()));
   await card(page, 0).locator('[data-k="ar"]').fill("نصف");
   await page.click('#tabs [data-tab="all"]'); await page.click("#refresh"); await page.waitForTimeout(600); await page.click('#tabs [data-tab="translate"]');

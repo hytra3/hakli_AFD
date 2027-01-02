@@ -1395,7 +1395,7 @@ window.AFDCore = (function(){
     "mean.add":                { en:"Write what it means", ar:"اكتب معنى الجملة" },
     "mean.edit":               { en:"Change the meaning", ar:"عدّل المعنى" },
     "mean.words":              { en:"Word by word (if you like)", ar:"كلمة بكلمة (إن شئت)" },
-    "mean.words.hint":         { en:"Arabic or English, in the order you hear the Hakli. Put a comma between the words.", ar:"بالعربية أو الإنجليزية، بترتيب الكلمات كما تسمعها بالحَكلية. ضع فاصلة بين الكلمات." },
+    "mean.words.hint":         { en:"Arabic or English, in the order you hear the Hakli. If one Hakli word needs several words, put commas between the Hakli words (my father, came) or join them (my-father came).", ar:"بالعربية أو الإنجليزية، بترتيب الكلمات كما تسمعها بالحَكلية. إذا احتاجت الكلمة الحَكلية إلى أكثر من كلمة، فضع فاصلة بين الكلمات الحَكلية (مطر غزير، نزل) أو صِل كلماتها بشَرطة (مطر-غزير نزل)." },
     "mean.offline":            { en:"No signal. Keep this open and save when it's back.", ar:"لا توجد شبكة. أبقِ الصفحة مفتوحة واحفظ حين تعود." },
     "stw.todo.mean":           { en:"Sentences with no meaning", ar:"جُمل بلا معنى مكتوب" },
     // the Translate sentences list (afd-translate.js). Arabic is a draft.
@@ -1412,6 +1412,7 @@ window.AFDCore = (function(){
     "trans.end":               { en:"That was the last one in this list. Thank you!", ar:"كانت هذه آخر جملة في هذه القائمة. شكرًا!" },
     "trans.helper":            { en:"A helper doesn't need to be a steward. Send them this page:", ar:"لا يحتاج المساعد إلى أن يكون مشرفًا. أرسِل إليه هذه الصفحة:" },
     "trans.signin":            { en:"Sign in to translate. What you write is saved under your account.", ar:"سجّل الدخول لتترجم. يُحفَظ ما تكتبه باسم حسابك." },
+    "stw.tab.translate":       { en:"Translate", ar:"ترجمة" },
   };
   /* Lines no page shows any more. They stay in the list, because the prompts
      tool numbers its lines by position and helpers work from those numbers, but
