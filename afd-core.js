@@ -175,6 +175,21 @@ window.AFDCore = (function(){
     a.play().catch(()=>{});                      // autoplay may be blocked; that's fine
     return a;
   }
+  /* playUISeq(urls, kind) — a few short clips one after another, as one prompt.
+     Same rules as playUI for each. Anything that stops a clip (a recording
+     starting, another prompt) ends the run; stop() does too. */
+  function playUISeq(urls, kind){
+    let i = 0, now = null, stopped = false;
+    const next = () => {
+      if(stopped || i >= urls.length) return;
+      const a = now = playUI(urls[i++], kind);
+      if(!a) return;
+      a.addEventListener("ended", next);
+      a.addEventListener("error", next);          // one clip that won't load doesn't silence the rest
+    };
+    next();
+    return { stop(){ stopped = true; try{ now && now.pause(); }catch(_){} } };
+  }
   // Another tab flipped it → follow along.
   try{ window.addEventListener("storage", e => {
     if(e.key === QUIET_KEY) quietSubs.forEach(fn => { try{ fn(getQuiet()); }catch(_){} });
@@ -2259,7 +2274,7 @@ window.AFDCore = (function(){
     spellingText, spellingKey, spellingLang, spellingDir,
     entrySlug, entryIdFor, mintEntryId,
     DISP_MODES, DISP_KEY, getDisplayMode, setDisplayMode,
-    QUIET_KEY, getQuiet, setQuiet, onQuietChange, mayPlayUI, playUI, attachQuietToggle,
+    QUIET_KEY, getQuiet, setQuiet, onQuietChange, mayPlayUI, playUI, playUISeq, attachQuietToggle,
     hushUI, setCapturing, isCapturing, langs, langPill, ownLang,
     MIC_CONSTRAINTS, openStream,
     STRINGS, RETIRED, t, tf, tHTML, authErrorKey,

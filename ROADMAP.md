@@ -1336,6 +1336,10 @@ chrome reads worse than all-English. Do it as one pass, in this order:
      `add.dup`; and `note.lang.ask`. Questions play in the sound view whether quiet is on
      or off. Quiet still holds back `"narration"`: `find_hint`, `add.say`, `add.show`,
      `add.done`, `rec.finish`, `about.welcome`. The bubble is a one-wave speaker now.
+   - **The permission step speaks (2027-01-02, Marty).** The gate at the first keep plays
+     `consent.truth.world` → `.permanent` → `.revocable` (recorded 9 Nov), after
+     `rec.consent` / `rec.consent.agent` once those are recorded. The sheet with the hold
+     button plays `consent.give`. Clips in a row go through `AFDCore.playUISeq`.
 
 Net: one keyed inventory drives (a) English chrome, (b) Arabic chrome, (c) the
 spoken-Hakli prompts, and (d) the next language's chrome — all from the same source.
