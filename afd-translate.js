@@ -72,8 +72,9 @@ export function mountTranslate(el, { db, store, onCount = () => {} }){
     if(c) c.innerHTML = H("trans.count", { n: items.length - left(), m: items.length });
   }
 
-  // The list is drawn on load and when a filter is tapped, never after a save: a
-  // sentence just done stays where it is, ticked, so nothing jumps under the hand.
+  // The list is drawn on load and when a filter is tapped. After a save only the
+  // sentence just done leaves, if this filter no longer wants it ("All" keeps it);
+  // the next one takes its place.
   function paint(){
     if(failed){ rows = []; el.innerHTML = `<div class="empty">${H("tools.err.load", { code: failed })}</div>`; return; }
     if(!items) return;
@@ -105,8 +106,17 @@ export function mountTranslate(el, { db, store, onCount = () => {} }){
     x.el.querySelector(".tr-slow").onclick = () => play(x, .7);
     x.form = meaningBlock(r, { bulk: true,
       onSaved: () => { x.el.querySelector(".tr-ok").hidden = !has(r); count(); onCount(); },
-      next: () => {
+      next: saved => {
+        x.msg.textContent = "";
+        // words alone are kept, but the sentence still has no meaning: say so and wait
+        // (Save again with nothing new moves on)
+        if(saved && !has(r) && hasWords(r)){
+          x.msg.innerHTML = H("trans.need");
+          const ar = x.el.querySelector('[data-k="ar"]'); if(ar) ar.focus();
+          return;
+        }
         const n = rows[rows.indexOf(x) + 1];
+        if(!SHOW[filter](r)){ x.el.remove(); rows = rows.filter(y => y !== x); }
         if(!n){ rows.forEach(y => y.el.classList.remove("now")); el.querySelector(".tr-end").innerHTML = H("trans.end"); return; }
         n.el.scrollIntoView({ block: "start", behavior: "smooth" });
         const box = n.el.querySelector('[data-k="ar"]'); if(box) box.focus({ preventScroll: true });

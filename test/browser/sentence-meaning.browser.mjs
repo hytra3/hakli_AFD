@@ -106,17 +106,24 @@ await scenario("a helper with an ordinary account translates down the list", asy
   const r = await page.evaluate(()=> ({ n: window.__played.length, now: [...document.querySelectorAll(".tr-row")].findIndex(x => x.classList.contains("now")),
     focus: [...document.querySelectorAll(".tr-row")].findIndex(x => x.contains(document.activeElement)), rows: document.querySelectorAll(".tr-row").length,
     saved: Object.values(globalThis.__FS).filter(v => v.meaning && v.meaning.ar && v.meaning.ar.text === "الأولى" && v.meaning.ar.by === "uAny" && v.meaning.words.list.length === 2).length }));
-  ok("save and next: saved, the next one plays and is ready to type in, nothing moved", r.saved === 1 && r.n === before + 1 && r.now === 1 && r.focus === 1 && r.rows === 2, JSON.stringify(r));
-  ok("the count follows", /2 of 3/.test(await page.locator(".tr-count").innerText()) && await card(page, 0).locator(".tr-ok").isVisible());
+  ok("save and next: saved, it leaves the list, the next one plays and is ready to type in", r.saved === 1 && r.n === before + 1 && r.now === 0 && r.focus === 0 && r.rows === 1, JSON.stringify(r));
+  ok("the count follows", /2 of 3/.test(await page.locator(".tr-count").innerText()));
+  // the words alone: kept, but it waits for the meaning and says why it isn't counted
+  const plays = await page.evaluate(()=> window.__played.length);
+  await card(page, 0).locator('[data-k="words"]').fill("ثلاثة"); await card(page, 0).locator(".sm-save").click(); await page.waitForTimeout(400);
+  const w = await page.evaluate(()=> ({ kept: Object.values(globalThis.__FS).some(v => v.meaning && v.meaning.words && v.meaning.words.list.join() === "ثلاثة"),
+    focus: document.activeElement.dataset.k, n: window.__played.length }));
+  ok("word by word alone: saved, stays, asks for the meaning", w.kept && w.focus === "ar" && w.n === plays && /Word by word is saved/.test(await card(page, 0).locator(".tr-msg").innerText()) && /2 of 3/.test(await page.locator(".tr-count").innerText()), JSON.stringify(w));
+  if(SHOTS) await page.screenshot({ path: SHOTS + "/trans-need.png" });
   // half written: a filter tap doesn't throw it away
-  await card(page, 1).locator('[data-k="ar"]').fill("نصف"); await page.click('[data-f="all"]');
-  ok("something half written isn't lost to a filter tap", await card(page, 1).locator('[data-k="ar"]').inputValue() === "نصف");
-  await card(page, 1).locator(".sm-save").click(); await page.waitForTimeout(400);
+  await card(page, 0).locator('[data-k="ar"]').fill("نصف"); await page.click('[data-f="all"]');
+  ok("something half written isn't lost to a filter tap", await card(page, 0).locator('[data-k="ar"]').inputValue() === "نصف");
+  await card(page, 0).locator(".sm-save").click(); await page.waitForTimeout(400);
   ok("the end says so", /last one/.test(await page.locator(".tr-end").innerText()));
   await page.click('[data-f="all"]'); await page.waitForTimeout(200);
   ok("All shows every sentence; someone else's words are read-only", await page.locator(".tr-row").count() === 3 && await page.locator(".tr-row textarea[readonly]").count() === 3);
   await page.click('[data-f="words"]'); await page.waitForTimeout(200);
-  ok("No word by word: just the one still without", await page.locator(".tr-row").count() === 1);
+  ok("No word by word: none left without", await page.locator(".tr-row").count() === 0);
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
   await ctx.close();
 });
@@ -153,7 +160,7 @@ await scenario("the steward's tab", async ()=>{
   await page.click('#tabs [data-tab="all"]'); await page.click("#refresh"); await page.waitForTimeout(600); await page.click('#tabs [data-tab="translate"]');
   ok("changing tab and refreshing keep what was typed", await card(page, 0).locator('[data-k="ar"]').inputValue() === "نصف");
   await card(page, 0).locator(".sm-save").click(); await page.waitForTimeout(400);
-  ok("saving one counts it off", await n() === "1", await n());
+  ok("saving one counts it off, on the tab too, and takes it off the list", await n() === "1" && await page.locator("#n-translate").innerText() === "1" && await page.locator(".tr-row").count() === 1, await n());
   await page.click('[data-f="all"]'); await page.waitForTimeout(300);
   ok("a steward may change what others wrote", await page.locator(".tr-row textarea[readonly]").count() === 0);
   ok("no page errors", !state.errors.length, state.errors.join(" | "));

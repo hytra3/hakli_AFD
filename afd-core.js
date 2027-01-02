@@ -1413,6 +1413,7 @@ window.AFDCore = (function(){
     "trans.helper":            { en:"A helper doesn't need to be a steward. Send them this page:", ar:"لا يحتاج المساعد إلى أن يكون مشرفًا. أرسِل إليه هذه الصفحة:" },
     "trans.signin":            { en:"Sign in to translate. What you write is saved under your account.", ar:"سجّل الدخول لتترجم. يُحفَظ ما تكتبه باسم حسابك." },
     "stw.tab.translate":       { en:"Translate", ar:"ترجمة" },
+    "trans.need":              { en:"Word by word is saved. Now write what the whole sentence means, so it counts as translated.", ar:"حُفِظت الكلمات. اكتب الآن معنى الجملة كاملة لتُحسَب مترجمة." },
   };
   /* Lines no page shows any more. They stay in the list, because the prompts
      tool numbers its lines by position and helpers work from those numbers, but
