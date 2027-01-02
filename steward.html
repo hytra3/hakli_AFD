@@ -41,6 +41,7 @@
                              the next time they open the dictionary
   None of it touches a voice's consent: withdrawal stays the speaker's own.
 -->
+<link rel="stylesheet" href="afd-card.css?v=b0102e" />
 <link rel="stylesheet" href="afd-tools.css?v=b0102e" />
 <style>
   html[dir="rtl"] .gloss .ar{margin-left:0; margin-right:8px}
@@ -68,6 +69,9 @@
   .todo-item.done{border-color:var(--line); background:var(--card); color:var(--muted)}
   .todo-item.done .cnt{color:var(--go)}
   .todo-item.on{outline:2px solid var(--accent); outline-offset:1px}
+  .card.mean{display:block}
+  .mean-head{display:flex; align-items:center; gap:12px; margin-bottom:10px}
+  .mean-head .gloss{flex:1 1 auto; min-width:0}
   .statusrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:8px}
   .statusrow .msg{margin-top:0}
 
@@ -219,6 +223,7 @@
 <script>AFDTools.mountHead(document.getElementById("head"), "words"); AFDTools.mountSignin(document.getElementById("signin")); AFDTools.paint();</script>
 <script type="module">
 import { stewardPage, say, code } from "./afd-steward.js?v=b0102e";
+import { initCard, meaningBlock } from "./afd-card.js?v=b0102e";   // what a sentence means: the card's own form
 import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp, deleteField, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, deleteObject, getDownloadURL, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 // reports & notes to contributors (10-26)
@@ -227,6 +232,7 @@ import { REASONS, reasonIcon, voiceNote, audioExt } from "./afd-flag.js?v=b0102e
 const $ = id => document.getElementById(id);
 const { app, auth, db } = stewardPage({ onReady: () => load() });   // sign-in, shared by the steward pages
 const store = getStorage(app);
+initCard({ db, store, mode: () => AFDTools.mode, user: () => auth.currentUser });
 
 const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const ms = t => (t && typeof t.toMillis === "function") ? t.toMillis() : (typeof t === "number" ? t : 0);
@@ -255,9 +261,47 @@ async function load(){
     try{ await loadFlags(); }catch(e){ console.warn("[steward] reports", e); flagGroups = []; }
     try{ await loadHelp(); }catch(e){ console.warn("[steward] inbox", e); helpMsgs = []; }
     paint();
+    loadSentences();
   }catch(e){
     $("list").innerHTML = '<div class="empty">' + H("tools.err.load", { code: code(e) }) + '</div>';
   }
+}
+/* ---- sentences with no meaning (2027-01-02) --------------------------------
+   Every public sentence that has neither an Arabic nor an English meaning, in one
+   list with the form open, so a helper can listen and type down the page. Only
+   words whose count says they have a sentence are asked, after the page is up. */
+let noMeaning = null;      // [{ w, r }], or null until read
+const saved = new Set();   // done on this visit: they stay put until a refresh, so the list never jumps
+async function loadSentences(){
+  const mine = lastLoad;
+  const lists = await Promise.all(words.filter(w => live(w) && (w.d.voices || {}).context > 0).map(async w => {
+    try{
+      const snap = await getDocs(query(collection(db, "afd_entries", w.id, "recordings"), where("allowPlayback", "==", true)));
+      return snap.docs.map(s => ({ ...s.data(), recordingId: s.id, entryId: w.id }))
+        .filter(r => (r.type || r.phase) === "context" && r.storagePath && !(r.meaning && (r.meaning.ar || r.meaning.en)))
+        .map(r => ({ w, r: { ...r, type: "context" } }));
+    }catch(e){ console.warn("[steward] sentences", w.id, e); return []; }
+  }));
+  if(mine !== lastLoad) return;                // a newer load is on its way
+  noMeaning = lists.flat(); saved.clear();
+  if(tab === "todo-mean") paint(); else paintTodo();
+}
+const leftToMean = () => (noMeaning || []).filter(x => !saved.has(x.r.recordingId)).length;
+function paintMeaning(){
+  const list = $("list");
+  if(!noMeaning){ list.innerHTML = AFDCore.dotsHTML(true); return; }
+  list.innerHTML = noMeaning.length ? "" : '<div class="empty">' + H("stw.todo.done") + '</div>';
+  noMeaning.forEach(({ w, r }) => {
+    const d = w.d, el = document.createElement("div"); el.className = "card mean";
+    const face = d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : (d.pic ? AFDCore.picHTML(d.pic) : AFDCore.wordPicture(w.id) || "?");
+    el.innerHTML = `<div class="mean-head"><div class="thumb">${face}</div>` +
+      `<div class="gloss">${esc(d.gloss || "")}${d.glossAr ? `<span class="ar" dir="rtl">${esc(d.glossAr)}</span>` : ""}</div>` +
+      `<button type="button" class="btn mean-play">▶ ${esc(T("stw.voice.context"))}</button></div>`;
+    el.querySelector(".mean-play").onclick = () => playTake(r);
+    el.appendChild(meaningBlock(r, { open: !(r.meaning && (r.meaning.ar || r.meaning.en)),
+      onSaved: x => { if(x.meaning && (x.meaning.ar || x.meaning.en)) saved.add(x.recordingId); else saved.delete(x.recordingId); paintTodo(); } }));
+    list.appendChild(el);
+  });
 }
 $("refresh").onclick = e=>{ e.preventDefault(); say("msg", null); load(); };
 
@@ -284,6 +328,7 @@ const TODO = [
   ["todo-ar",    "🔤", "stw.todo.ar",     () => words.filter(needAr).length],
   ["todo-spell", "✍️", "stw.todo.spell",  () => words.filter(needSpell).length],
   ["todo-voice", "🎙️", "stw.todo.voice",  () => words.filter(needVoice).length],
+  ["todo-mean",  "💬", "stw.todo.mean",   () => noMeaning ? leftToMean() : null],
   ["flags",      "🚩", "stw.todo.flags",  () => (flagGroups || []).filter(g => g.open).length],
   ["review",     "🆕", "stw.todo.review", () => words.filter(inReview).length],
 ];
@@ -292,9 +337,9 @@ function paintTodo(){
   TODO.forEach(([view, ic, key, count]) => {
     const n = count();
     const b = document.createElement("button"); b.type = "button"; b.dataset.view = view;
-    b.className = "todo-item" + (n ? "" : " done") + (tab === view ? " on" : "");
+    b.className = "todo-item" + (n === 0 ? " done" : "") + (tab === view ? " on" : "");
     b.innerHTML = `<span class="ic" aria-hidden="true">${ic}</span><span class="lbl">${H(key)}</span>` +
-      `<span class="cnt">${n ? esc(AFDTools.mode === "bridge" ? String(n) : n.toLocaleString("ar-EG")) : "✓"}</span>`;
+      `<span class="cnt">${n === null ? "…" : n ? esc(AFDTools.mode === "bridge" ? String(n) : n.toLocaleString("ar-EG")) : "✓"}</span>`;
     b.onclick = () => { tab = view; paint(); $("tabs").scrollIntoView({ block:"start", behavior:"smooth" }); };
     box.appendChild(b);
   });
@@ -303,7 +348,8 @@ function paintTodo(){
 // read again so what was just done ticks off. At most once every 20 seconds.
 let lastLoad = 0;
 document.addEventListener("visibilitychange", () => {
-  if(document.visibilityState === "visible" && !$("panel").classList.contains("hidden") && Date.now() - lastLoad > 20000) load();
+  if(document.visibilityState === "visible" && !$("panel").classList.contains("hidden") && Date.now() - lastLoad > 20000
+     && tab !== "todo-mean") load();     // not while someone is writing meanings down the list
 });
 
 document.querySelectorAll("#tabs .tab").forEach(b=>{
@@ -313,9 +359,11 @@ document.querySelectorAll("#tabs .tab").forEach(b=>{
 // The heading and its one-line lead follow the tab (12-15 polish).
 const TITLE = { review:"tools.nav.words", all:"tools.nav.words", hidden:"stw.title.hidden", builtin:"stw.title.builtin",
                 flags:"stw.tab.flags", coverage:"stw.tab.coverage", stats:"stw.tab.stats", inbox:"stw.tab.inbox",
-                "todo-ar":"stw.todo.ar", "todo-spell":"stw.todo.spell", "todo-voice":"stw.todo.voice" };
+                "todo-ar":"stw.todo.ar", "todo-spell":"stw.todo.spell", "todo-voice":"stw.todo.voice",
+                "todo-mean":"stw.todo.mean" };
 const LEAD  = { review:"stw.lead.words", all:"stw.lead.words", builtin:"stw.lead.builtin",
-                "todo-ar":"stw.todo.lead.ar", "todo-spell":"stw.todo.lead.spell", "todo-voice":"stw.todo.lead.voice" };
+                "todo-ar":"stw.todo.lead.ar", "todo-spell":"stw.todo.lead.spell", "todo-voice":"stw.todo.lead.voice",
+                "todo-mean":"stw.todo.lead.mean" };
 function paintHead(){
   const t = $("title"), l = $("lead");
   t.dataset.t = TITLE[tab] || "tools.nav.words"; t.innerHTML = H(t.dataset.t);
@@ -337,6 +385,7 @@ function paint(){
   if(tab === "coverage"){ paintCoverage(); return; }
   if(tab === "stats"){ paintStats(); return; }
   if(tab === "inbox"){ paintInbox(); return; }
+  if(tab === "todo-mean"){ paintMeaning(); return; }
   const shown = words.filter(FILTER[tab]);
   const list = $("list"); list.innerHTML = "";
   if(!shown.length){ list.innerHTML = '<div class="empty">' + H(EMPTY[tab]) + '</div>'; return; }
@@ -850,7 +899,7 @@ $("refresh").addEventListener("click", () => { helpMsgs = null; });
 // false) with a refiledTo pointer. A deleted-consent take is skipped by callers.
 const MIRROR = ["gloss","domain","speakerId","phase","type","promptTier","repetitionIndex",
                 "capture","qc","envelope","storagePath","recordedAt","uid","consent",
-                "viaAgent","allowPlayback","uploadedAt","source","lang"];
+                "viaAgent","allowPlayback","uploadedAt","source","lang","meaning"];
 async function refileOne(fromEntry, recId, toEntry, t){
   const uid = auth.currentUser.uid;
   const newId = "refile_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -1152,6 +1201,13 @@ async function takeDownPhoto(w){
 /* ---- listen -------------------------------------------------------------- */
 // Only currently-public voices — the same ones anyone can hear in the app.
 let player = null;
+async function playTake(r){
+  try{
+    if(player) player.pause();
+    player = new Audio(await getDownloadURL(ref(store, r.storagePath)));
+    await player.play();
+  }catch(e){ say("msg", "stw.err.play", { code: code(e) }); }
+}
 async function voices(btn, entryId){
   const box = btn.parentElement;
   btn.disabled = true; btn.innerHTML = AFDCore.dotsHTML() + H("tools.loading");
@@ -1228,13 +1284,7 @@ async function voices(btn, entryId){
       b.textContent = "▶ " + (kind ? T(kind) : (r.type || "voice")) + " " + (i + 1);
       if(i === 0 && list.length > 1) wrap.classList.add("first");
       b.title = (r.speakerId || "") + (r.recordedAt ? " · " + when(r.recordedAt) : "");
-      b.onclick = async ()=>{
-        try{
-          if(player) player.pause();
-          player = new Audio(await getDownloadURL(ref(store, r.storagePath)));
-          await player.play();
-        }catch(e){ say("msg", "stw.err.play", { code: code(e) }); }
-      };
+      b.onclick = () => playTake(r);
       wrap.appendChild(b);
       // #6: move this one voice to another card (the manual cleanup for #5)
       const recId = r.recordingId || r._id;

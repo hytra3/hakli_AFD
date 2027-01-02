@@ -75,6 +75,36 @@ async function spellingsByEntry(db){
   return by;
 }
 
+/** sentences.jsonl: every shared sentence that has its meaning written down, as
+ *  one self-contained row for working out words (by a person or a program): the
+ *  sound, what it means, the word it was recorded for, and the recordings of that
+ *  word said on its own, the same speaker's first. Those are what a sentence can
+ *  be searched for. trainingAllowed is the speaker's own mlTraining choice:
+ *  a voice without it must not go to a model. */
+export function sentenceRows(recordings, entries, trainingAllowed){
+  const text = (m, k) => (m && m[k] && m[k].text) || "";
+  const kind = (r) => r.type || r.phase || "word";
+  const shared = (r) => r.consent === "public" && r.allowPlayback !== false && !r.heldAt && !r.modHiddenAt && !r.refiledTo;
+  const byId = new Map(entries.map(e => [e.entryId, e]));
+  const rows = [];
+  for(const r of recordings){
+    const m = r.meaning;
+    if(kind(r) !== "context" || !shared(r) || !(text(m, "ar") || text(m, "en"))) continue;
+    const e = byId.get(r.entryId) || {};
+    const words = recordings.filter(x => x.entryId === r.entryId && kind(x) === "word" && shared(x))
+      .map(x => ({ recordingId: x.recordingId, audioFile: x.audioFile || null, sameSpeaker: x.speakerId === r.speakerId,
+                   trainingAllowed: trainingAllowed(x.speakerId) }))
+      .sort((a, b) => b.sameSpeaker - a.sameSpeaker);
+    rows.push({ recordingId: r.recordingId, audioFile: r.audioFile || null, lang: r.lang || null, speakerId: r.speakerId,
+      trainingAllowed: trainingAllowed(r.speakerId),
+      meaning: { ar: text(m, "ar"), en: text(m, "en") },
+      wordByWord: m.words ? { lang: m.words.lang, words: m.words.list } : null,      // in the order heard
+      word: { entryId: r.entryId, ar: e.glossAr || "", en: e.gloss || "",
+              spellings: (e.spellings || []).filter(s => !s.hiddenAt).map(s => s.text), recordings: words } });
+  }
+  return rows;
+}
+
 const jsonl = (rows) => Buffer.from(rows.map(r => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : ""), "utf8");
 
 /**
@@ -190,8 +220,13 @@ async function buildCommunity({ db, bucket, instance, concepts, profile = "commu
   // ---- local concepts (Concepticon ones are referenced by id) ----
   const local = Object.entries((concepts && concepts.local) || {}).map(([conceptId, c]) => ({ conceptId, ...c }));
 
+  const mayTrain = new Set(speakers.filter(s => s.grant && s.grant.mlTraining === true && s.consent === "public").map(s => s.speakerId));
+  const sentences = sentenceRows(recordings, entries, id => mayTrain.has(id));
+  counts.sentencesWithMeaning = sentences.length;
+
   add("entries.jsonl", jsonl(entries));
   add("recordings.jsonl", jsonl(recordings));
+  add("sentences.jsonl", jsonl(sentences));
   add("speakers.jsonl", jsonl(speakers));
   add("stewards.jsonl", jsonl(stewards));
   add("prompts.jsonl", jsonl(prompts));
@@ -236,6 +271,8 @@ function readme(instance, profile, now, c){
     "  instance.json      the language, contact languages, speaker form",
     "  entries.jsonl      word cards, one per line (spellings: the word as people wrote it, each tagged language-script)",
     "  recordings.jsonl   recordings, one per line (audioFile → audio/)",
+    "  sentences.jsonl    sentences that have a meaning: sound, Arabic/English, word by word",
+    "                     (only trainingAllowed: true may be given to a speech model)",
     "  speakers.jsonl     speakers with private details and consent grant (audioFile → consent/)",
     "  stewards.jsonl     how each contributor chose to appear (avatars/)",
     "  prompts.jsonl      the app's spoken prompts recorded in the language (prompts/)",
@@ -301,6 +338,7 @@ async function buildArchive({ db, bucket, instance, concepts, now = new Date(), 
     if(d.consent !== "public"){ counts.recordingsNotShared++; continue; }
     const r = strip(recordingRecord(s.id, entryRef.id, d));
     r.speakerId = code(d.speakerId);
+    for(const k in (r.meaning || {})) r.meaning[k] = strip(r.meaning[k]);   // what it means, not which account wrote it
     delete r.embeddingModel;                 // nothing about our matcher in a deposit
     delete r.allowPlayback;                  // an app setting, not archive metadata
     if(r.capture) delete r.capture.device;
@@ -357,6 +395,10 @@ async function buildArchive({ db, bucket, instance, concepts, now = new Date(), 
 
   add("entries.jsonl", jsonl(entries));
   add("recordings.jsonl", jsonl(recordings));
+  const mayTrain = new Set(speakers.filter(s => s.grant.mlTraining === true).map(s => s.speakerId));
+  const sentences = sentenceRows(recordings, entries, id => mayTrain.has(id));
+  counts.sentencesWithMeaning = sentences.length;
+  add("sentences.jsonl", jsonl(sentences));
   add("speakers.jsonl", jsonl(speakers));
   add("concepts.jsonl", jsonl(local));
   const inst = { instanceId: instance.instanceId, language: instance.language, contactLanguages: instance.contactLanguages,
@@ -424,6 +466,8 @@ function archiveReadme(instance, now, c, access, wav){
     "  instance.json      the language and contact languages",
     "  entries.jsonl      the words (glosses, concepts, spellings), one per line",
     "  recordings.jsonl   the recordings (audioFile → audio/" + (wav ? ", wavFile → wav/" : "") + ")",
+    "  sentences.jsonl    sentences that have a meaning: sound, Arabic/English, word by word",
+    "                     (only trainingAllowed: true may be given to a speech model)",
     "  speakers.jsonl     speakers by deposit code (S…), their consent, and RESTRICTED details",
     "  concepts.jsonl     concepts defined by this dictionary (others are Concepticon ids)",
     "  audio/             recordings as made (WebM/Opus or M4A)",

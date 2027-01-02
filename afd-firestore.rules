@@ -550,7 +550,7 @@ service cloud.firestore {
                        'phase','type','promptTier','repetitionIndex','capture',
                        'qc','envelope','storagePath','recordedAt','uid',
                        'consent','viaAgent','allowPlayback','uploadedAt','source',
-                       'lang','refiledFrom','refiledBy','refiledAt'])
+                       'lang','meaning','refiledFrom','refiledBy','refiledAt'])
                  && request.resource.data.entryId == entryId
                  && (!('recordingId' in request.resource.data)
                      || request.resource.data.recordingId == recordingId)
@@ -568,6 +568,8 @@ service cloud.firestore {
                  && request.resource.data.consent == src().get('consent','public')
                  && request.resource.data.allowPlayback == src().get('allowPlayback', false)
                  && request.resource.data.get('storagePath','') == src().get('storagePath','')
+                 // what a sentence means moves with it, word for word
+                 && request.resource.data.get('meaning', null) == src().get('meaning', null)
                  // and, as on a fresh take, a playable copy needs its speaker public
                  && (request.resource.data.allowPlayback == false
                      || !speakerExists(request.resource.data.speakerId)
@@ -593,7 +595,50 @@ service cloud.firestore {
                  || request.resource.data[k] == resource.data.get(k, null)
                  || request.resource.data[k] == request.time;
         }
-        allow update: if (notAnon()
+        // WHAT A SENTENCE MEANS (2027-01-02) — meaning: { ar, en, words } on a
+        // sentence take: its equivalent in the contact languages, and optionally
+        // what each word means in the order heard. A label over the frozen atom:
+        // nothing else moves. Each part carries its own writer and time. Anyone
+        // signed in who can hear the sentence may fill an EMPTY part; a written
+        // part is changed or removed only by its writer, the sentence's uploader
+        // or a steward. Keep the keys in step with AFDInstance.contactLanguages.
+        function oldMeaning() { return resource.data.get('meaning', {}); }
+        function newMeaning() { return request.resource.data.get('meaning', {}); }
+        function meaningShapeOK(k) {
+          return newMeaning()[k] is map
+                 && newMeaning()[k].by == request.auth.uid
+                 && newMeaning()[k].at == request.time
+                 && (k == 'words'
+                     ? (newMeaning()[k].keys().hasOnly(['list','lang','by','at'])
+                        && newMeaning()[k].lang in ['ar','en']
+                        && newMeaning()[k].list is list
+                        && newMeaning()[k].list.size() > 0 && newMeaning()[k].list.size() <= 40
+                        && newMeaning()[k].list.join('').size() <= 1600)
+                     : (newMeaning()[k].keys().hasOnly(['text','by','at'])
+                        && newMeaning()[k].text is string
+                        && newMeaning()[k].text.size() > 0 && newMeaning()[k].text.size() <= 300));
+        }
+        function meaningPartOK(k) {
+          return newMeaning().get(k, null) == oldMeaning().get(k, null)
+                 || ((!(k in oldMeaning())
+                      || oldMeaning()[k].by == request.auth.uid
+                      || resource.data.uid == request.auth.uid
+                      || isSteward())
+                     && (!(k in newMeaning()) || meaningShapeOK(k)));
+        }
+        function meaningOK() {
+          return notAnon()
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['meaning'])
+                 && (resource.data.get('type', '') == 'context'
+                     || resource.data.get('phase', '') == 'context')
+                 && resource.data.get('consent', '') != 'deleted'
+                 && (resource.data.get('allowPlayback', false) == true
+                     || resource.data.uid == request.auth.uid || isSteward())
+                 && newMeaning() is map && newMeaning().keys().hasOnly(['ar','en','words'])
+                 && meaningPartOK('ar') && meaningPartOK('en') && meaningPartOK('words');
+        }
+        allow update: if meaningOK()
+                    || (notAnon()
                       && isManager()
                       && onlyConsentChanged()
                       && (request.resource.data.allowPlayback == false || modFree())
