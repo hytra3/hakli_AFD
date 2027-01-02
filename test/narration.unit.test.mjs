@@ -4,7 +4,8 @@
  * 11-10, from the field: spoken Hakli hints played in the Arabic view too, and
  * surprised readers. Narration (sound the app VOLUNTEERS) is for people who
  * can't read the screen: it plays only in the sound view, and quiet mode
- * silences it there. Sound someone ASKED for (a tapped 🔈 / ▶) and the Hakli
+ * silences it there. A QUESTION (a permission, a choice) plays in the sound view
+ * even in quiet mode (2027-01-02). Sound someone ASKED for (a tapped 🔈 / ▶) and the Hakli
  * recordings themselves play in every view.
  *
  * RUN:  node --test test/narration.unit.test.mjs
@@ -34,6 +35,25 @@ describe("narration plays only in the sound view", () => {
   it("quiet silences narration in the sound view", () => { set("sound", true); assert.equal(C.mayPlayUI("narration"), false); });
   for (const m of ["sound", "script", "auto"]) for (const q of [false, true])
     it(`a sound someone asked for always plays (${m}${q ? ", quiet" : ""})`, () => { set(m, q); assert.equal(C.mayPlayUI("asked"), true); });
+});
+
+describe("quiet is a lighter mode: questions still speak (2027-01-02)", () => {
+  for (const q of [false, true])
+    it(`sound view: a question plays${q ? ", quiet" : ""}`, () => { set("sound", q); assert.equal(C.mayPlayUI("question"), true); });
+  for (const m of ["script", "bridge"])
+    it(`${m} view: no spoken question (the words are on screen)`, () => { set(m, false); assert.equal(C.mayPlayUI("question"), false); });
+  it("turning quiet on stops a hint, but not a question", () => {
+    set("sound", false); C.setCapturing(false);
+    const hint = C.playUI("h", "narration"); C.setQuiet(true); assert.equal(hint.paused, true);
+    C.setQuiet(false);
+    const q = C.playUI("q", "question"); C.setQuiet(true); assert.equal(q.paused, false);
+  });
+  it("a question takes over from a hint, and recording stops a question", () => {
+    set("sound", false);
+    const hint = C.playUI("h2", "narration"), q = C.playUI("q2", "question");
+    assert.equal(hint.paused, true); assert.equal(q.paused, false);
+    C.setCapturing(true); assert.equal(q.paused, true); C.setCapturing(false);
+  });
 });
 
 describe("nothing the app says can end up in a recording (11-10)", () => {
