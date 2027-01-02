@@ -1,11 +1,13 @@
 /* afd-flag.js — reporting a voice or a word card, and a steward's note back
    to the person who recorded it (10-26).
 
-   Trust by default, hold after a report. Anyone signed in may report a voice
-   or a contributed word once: a pictogram reason, and the reason SPOKEN if
-   they like. The report and the hold go to Firestore in one batch — the rules
-   only allow the hold when the report exists (afd-firestore.rules,
-   afd_flags). A held voice leaves public listening at once (allowPlayback
+   Trust by default. Anyone signed in may report a voice or a contributed word
+   once: a pictogram reason, and the reason SPOKEN if they like. Only "not my
+   voice, or no permission" (HOLDS) hides the thing before a steward looks;
+   every other reason queues and it stays up, so one mistaken or ill-meant
+   report can't silence a speaker (2027-01-02). The report and the hold go to
+   Firestore in one batch — the rules only allow the hold when a report with
+   that reason exists (afd-firestore.rules, afd_flags). A held voice leaves public listening at once (allowPlayback
    false); a held word leaves the dictionary. A steward then clears it or
    keeps it hidden (steward.html → Reports), and may send the person who
    recorded it a note, which they see the next time they open the dictionary
@@ -23,6 +25,8 @@ import { ref, uploadBytes, getDownloadURL }
 
 const C = () => window.AFDCore;
 export const REASONS = ["rude", "wrong", "notme", "other"];
+// the reasons that hide the thing at once; the rules check the same
+export const HOLDS = ["notme"];
 export function reasonIcon(r){
   const s = (C().STRINGS || {})["flag.r." + r];
   return (s && s.icon) || "❓";
@@ -182,7 +186,8 @@ export function audioExt(b){ return /mp4|aac|m4a/.test((b && b.type) || "") ? "m
    o = { db, store, user(), mode, kind:"voice"|"card", entryId, recordingId?,
          face (HTML), holdable }
    holdable: the caller's view of whether this report can put the hold on (not
-   the reporter's own, not already held, cleared or hidden). If the hold is
+   the reporter's own, not already held, cleared or hidden); the reason picked
+   decides whether it does (HOLDS). If the hold is
    refused anyway — someone else got there first, a steward cleared it a moment
    ago — the report still goes, queued without a hold.
    Resolves "held" | "queued" | "already" | null (closed, or not signed in). */
@@ -205,7 +210,7 @@ export async function reportSheet(o){
       <div class="fl-grid">${REASONS.map(r => `<button class="fl-tile" type="button" data-r="${r}" aria-pressed="false">
         <span class="ic" aria-hidden="true">${esc(reasonIcon(r))}</span>${m === "sound" ? "" : `<span>${lab("flag.r." + r, m)}</span>`}</button>`).join("")}</div>
       <div class="fl-say"></div>
-      <p class="fl-note">${lab(o.holdable ? "flag.note" : "flag.note.queued", m)}</p>
+      <p class="fl-note">${lab("flag.note.queued", m)}</p>
       <div class="fl-btns">
         <button class="fl-go" type="button" disabled>${lab("flag.send", m, true)}</button>
         <button class="fl-no" type="button">${lab("flag.cancel", m, true)}</button>
@@ -230,6 +235,8 @@ export async function reportSheet(o){
     w.querySelectorAll(".fl-tile").forEach(b => b.onclick = () => {
       reason = b.dataset.r;
       w.querySelectorAll(".fl-tile").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      // say what this reason does: hidden until a steward listens, or only queued
+      w.querySelector(".fl-note").innerHTML = lab(o.holdable && HOLDS.includes(reason) ? "flag.note" : "flag.note.queued", m);
       ready();
     });
     go.onclick = async () => {
@@ -272,7 +279,7 @@ async function sendReport(o, uid, flagId, reason, blob){
     if(hold) b.update(target, voice ? { heldAt: serverTimestamp(), allowPlayback: false } : { heldAt: serverTimestamp() });
     return b.commit();
   };
-  if(o.holdable){
+  if(o.holdable && HOLDS.includes(reason)){
     try{ await commit(true); return true; }
     catch(e){ if(!(e && e.code === "permission-denied")) throw e; }   // can't hold any more → just report
   }

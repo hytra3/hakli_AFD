@@ -1,4 +1,4 @@
-// Reports (10-26): trust by default, hold after a report.
+// Reports (10-26): trust by default; only "no permission" holds (2027-01-02).
 //  · someone reports another person's voice — pictogram reason, a spoken
 //    reason from the (fake) mic — and the report and the hold land together
 //  · the voice's owner sees it's held, and isn't offered Share
@@ -18,7 +18,7 @@ const init = ()=>{ try{ localStorage.setItem("afd_display_mode","bridge"); }catc
                         "afd/uTest1/rMine.webm":"data:audio/wav;base64,", "afd/uOther/rW.webm":"data:audio/wav;base64," }; };
 const fsOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify(globalThis.__FS)));
 
-await scenario("reporting someone else's voice holds it, with the reason and a spoken note", async ()=>{
+await scenario("a no-permission report on someone else's voice holds it, with the reason and a spoken note", async ()=>{
   const FS = {
     "afd_entries/ent_sun": { gloss:"sun", glossAr:"الشمس" },
     "afd_entries/ent_sun/recordings/rA": take("rA", "uOther"),
@@ -32,7 +32,15 @@ await scenario("reporting someone else's voice holds it, with the reason and a s
   await page.waitForSelector(".afd-flag .fl-tile", { timeout:5000 });
   const sendDisabled = await page.$eval(".afd-flag .fl-go", b => b.disabled);
   ok("Send waits for a reason", sendDisabled);
+  const noteText = () => page.$eval(".afd-flag .fl-note", e => e.innerText);
+  const note0 = await noteText();
+  await page.click('.afd-flag .fl-tile[data-r="notme"]');
+  const note1 = await noteText();
   await page.click('.afd-flag .fl-tile[data-r="rude"]');
+  const note2 = await noteText();
+  await page.click('.afd-flag .fl-tile[data-r="notme"]');
+  ok("the sheet says it's kept out of sight only for 'no permission'",
+     /out of sight/.test(note1) && !/out of sight/.test(note0) && !/out of sight/.test(note2), JSON.stringify([note0, note1, note2]));
   await page.click(".afd-flag .fl-say .fl-btn");             // start the spoken reason
   await page.waitForTimeout(1300);
   await page.click(".afd-flag .fl-say .fl-btn");             // stop
@@ -43,7 +51,7 @@ await scenario("reporting someone else's voice holds it, with the reason and a s
   await page.waitForTimeout(400);
   const fs = await fsOf(page);
   const f = fs["afd_flags/ent_sun~rA~uTest1"], r = fs["afd_entries/ent_sun/recordings/rA"];
-  ok("the report is filed under one id per person per voice", !!f && f.kind === "voice" && f.reason === "rude" && f.by === "uTest1" && f.held === true, JSON.stringify(f));
+  ok("the report is filed under one id per person per voice", !!f && f.kind === "voice" && f.reason === "notme" && f.by === "uTest1" && f.held === true, JSON.stringify(f));
   ok("the spoken reason went to the reporter's own folder", !!f && f.audioPath === "afd_flags/uTest1/ent_sun~rA~uTest1.webm", f && f.audioPath);
   ok("the voice is held and no longer playable", !!r.heldAt && r.allowPlayback === false && r.consent === "public", JSON.stringify(r));
   ok("its consent is untouched", r.consent === "public" && !r.withdrawal);
@@ -51,6 +59,30 @@ await scenario("reporting someone else's voice holds it, with the reason and a s
   ok("the reported row leaves the card", rows === 1, "rows " + rows);
   const msg = await page.evaluate(() => (document.querySelector(".afd-notice") || {}).innerText || "");
   ok("a thank-you says a steward will look", /steward will look/.test(msg), msg);
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
+await scenario("any other reason files the report and the voice keeps playing", async ()=>{
+  const FS = {
+    "afd_entries/ent_sun": { gloss:"sun" },
+    "afd_entries/ent_sun/recordings/rA": take("rA", "uOther"),
+    "afd_entries/ent_sun/recordings/rB": take("rB", "uOther"),
+  };
+  const { page, state } = await newPage(browser, srv.url, { fs:FS, user:ME, init });
+  await page.goto(srv.url + "/index.html#ent_sun");
+  await page.waitForSelector(".voices-chip", { timeout:10000 });
+  await page.click(".slot-word .voices-chip");
+  await page.click(".slot-word .voice-row .vr-flag");
+  await page.waitForSelector(".afd-flag .fl-tile", { timeout:5000 });
+  await page.click('.afd-flag .fl-tile[data-r="rude"]');
+  await page.click(".afd-flag .fl-go");
+  await page.waitForSelector(".afd-flag", { state:"detached", timeout:5000 });
+  await page.waitForTimeout(400);
+  const fs = await fsOf(page), f = fs["afd_flags/ent_sun~rA~uTest1"], r = fs["afd_entries/ent_sun/recordings/rA"];
+  ok("the report is filed, not as a hold", !!f && f.reason === "rude" && f.held === false, JSON.stringify(f));
+  ok("the voice is not held and still plays", !r.heldAt && r.allowPlayback === true, JSON.stringify(r));
+  const rows = await page.$$eval(".slot-word .voice-row", rs => rs.length);
+  ok("its row stays on the card", rows === 2, "rows " + rows);
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
@@ -91,7 +123,7 @@ await scenario("its owner sees the voice is held, and isn't offered Share", asyn
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
-await scenario("reporting a contributed word card holds it out of the dictionary", async ()=>{
+await scenario("a no-permission report on a contributed word card holds it out of the dictionary", async ()=>{
   const FS = {
     "afd_entries/ent_u_kettle": { source:"user", createdBy:"uOther", gloss:"kettle", pic:"\u{1FAD6}" },
     "afd_entries/ent_u_kettle/recordings/rW": { ...take("rW", "uOther"), entryId:"ent_u_kettle" },
@@ -101,13 +133,13 @@ await scenario("reporting a contributed word card holds it out of the dictionary
   await page.waitForSelector(".reportit", { timeout:10000 });
   await page.click(".reportit");
   await page.waitForSelector(".afd-flag .fl-tile", { timeout:5000 });
-  await page.click('.afd-flag .fl-tile[data-r="wrong"]');
+  await page.click('.afd-flag .fl-tile[data-r="notme"]');
   await page.click(".afd-flag .fl-go");
   await page.waitForSelector(".afd-flag", { state:"detached", timeout:5000 });
   await page.waitForTimeout(500);
   const fs = await fsOf(page);
   const f = fs["afd_flags/ent_u_kettle~card~uTest1"], e = fs["afd_entries/ent_u_kettle"];
-  ok("the card report is filed", !!f && f.kind === "card" && f.reason === "wrong" && f.held === true && !("recordingId" in f), JSON.stringify(f));
+  ok("the card report is filed", !!f && f.kind === "card" && f.reason === "notme" && f.held === true && !("recordingId" in f), JSON.stringify(f));
   ok("the word is held", !!e.heldAt, JSON.stringify(e));
   ok("its voices are untouched", fs["afd_entries/ent_u_kettle/recordings/rW"].allowPlayback === true);
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
@@ -203,7 +235,7 @@ await scenario("a spoken reason on its own: shown as recorded, opens Send, goes 
   const fs = await fsOf(page);
   const f = fs["afd_flags/ent_sun~rA~uTest1"];
   ok("sent as 'something else', with the spoken reason", !!f && f.reason === "other" && !!f.audioPath, JSON.stringify(f));
-  ok("and the voice is held", !!fs["afd_entries/ent_sun/recordings/rA"].heldAt);
+  ok("and the voice stays up", !fs["afd_entries/ent_sun/recordings/rA"].heldAt && fs["afd_entries/ent_sun/recordings/rA"].allowPlayback === true);
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
@@ -224,6 +256,27 @@ await scenario("Send while still recording keeps the note", async ()=>{
   await page.waitForSelector(".afd-flag", { state:"detached", timeout:5000 });
   const f = (await fsOf(page))["afd_flags/ent_sun~rA~uTest1"];
   ok("the note still went with the report", !!f && f.reason === "wrong" && !!f.audioPath, JSON.stringify(f));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
+await scenario("steward: closing a report that hid nothing leaves the voice as it was", async ()=>{
+  const FS = {
+    "afd_admins/uTest1": { at:1 },
+    "afd_entries/ent_sun": { gloss:"sun" },
+    "afd_entries/ent_sun/recordings/rA": take("rA", "uOther"),
+    "afd_flags/ent_sun~rA~uR1": { kind:"voice", entryId:"ent_sun", recordingId:"rA", reason:"wrong", by:"uR1", held:false, at:{ __ts:Date.now() } },
+  };
+  const { page, state } = await newPage(browser, srv.url, { fs:FS, user:ME, init });
+  await page.goto(srv.url + "/steward.html#reports");
+  await page.waitForSelector("#list .flagrow", { timeout:10000 });
+  const badges = await page.$eval("#list .badges", b => b.innerText);
+  ok("it says the voice is still public", /still public/.test(badges), badges);
+  if(SHOTS) await page.screenshot({ path: SHOTS + "/report-steward-up.png", fullPage:true });
+  await page.click("#list .actions .btn.primary");
+  await page.waitForTimeout(600);
+  const fs = await fsOf(page), r = fs["afd_entries/ent_sun/recordings/rA"];
+  ok("the report is closed as fine", fs["afd_flags/ent_sun~rA~uR1"].resolution === "approved");
+  ok("still playing, and not marked cleared (a later no-permission report can still hide it)", r.allowPlayback === true && !r.modClearedAt, JSON.stringify(r));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
