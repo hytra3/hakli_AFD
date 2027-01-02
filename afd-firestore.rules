@@ -230,12 +230,13 @@ service cloud.firestore {
                && textOK('gloss') && textOK('glossAr')
                && (!('glosses' in request.resource.data) || glossesOK(request.resource.data.glosses));
       }
-      //  • REPORTED (10-26) — anyone signed in who reports a contributed word
+      //  • REPORTED (10-26; narrowed 2027-01-02) — anyone signed in who reports a
+      //    contributed word as "not my voice, or no permission" (reason notme)
       //    holds it out of sight until a steward looks: heldAt, set to now,
-      //    once. Only in the same batch as their own report
+      //    once. Any other reason only queues: the word stays up meanwhile. Only in the same batch as their own report
       //    (afd_flags/{entryId}~card~{uid}), never on their own word, never on
       //    one a steward already cleared (modClearedAt), hid or that was removed.
-      //    One report is enough — there is no counting (flat hierarchy).
+      //    There is no counting of reports, for any reason (flat hierarchy).
       //  • STEWARD DECIDES — releases the hold (heldAt can only be REMOVED by a
       //    steward, never set or moved), and either clears the word
       //    (modClearedAt: later reports queue it but no longer hold it) or hides
@@ -326,7 +327,7 @@ service cloud.firestore {
                         && request.resource.data.heldAt == request.time
                         && !('heldAt' in resource.data) && !('hiddenAt' in resource.data)
                         && !('removedAt' in resource.data) && !('modClearedAt' in resource.data)
-                        && existsAfter(/databases/$(database)/documents/afd_flags/$(entryId + '~card~' + request.auth.uid)))
+                        && getAfter(/databases/$(database)/documents/afd_flags/$(entryId + '~card~' + request.auth.uid)).data.reason == 'notme')
                     || (isSteward()   // D-A: steward moderation applies to any entry, seeds included
                         && onlyChanged(['heldAt','hiddenAt','modClearedAt','modBy','reviewedAt'])
                         && request.resource.data.get('modBy', '') == request.auth.uid
@@ -577,7 +578,7 @@ service cloud.firestore {
         // Mutable: the consent label (its manager) and, apart from it, the
         // moderation hold (10-26, below). The audio and everything else stay frozen.
         //
-        // MODERATION is not consent. A report HOLDS a take (heldAt, and
+        // MODERATION is not consent. A "no permission" report HOLDS a take (heldAt, and
         // allowPlayback false so it leaves public listening, the counts, and —
         // via afd-revoke — any link already handed out); a steward then releases
         // it (modClearedAt) or keeps it hidden (modHiddenAt). None of this
@@ -611,8 +612,10 @@ service cloud.firestore {
                       // ownership and speaker link can never be reassigned
                       && request.resource.data.uid == resource.data.uid
                       && request.resource.data.speakerId == resource.data.speakerId)
-                    // REPORTED — anyone signed in (not its own recorder) holds the
-                    // take, in the same batch as their report
+                    // REPORTED "not my voice, or no permission" (reason notme) —
+                    // anyone signed in (not its own recorder) holds the take, in
+                    // the same batch as their report. Any other reason only queues
+                    // for a steward: one report can't silence a speaker (2027-01-02).
                     // afd_flags/{entryId}~{recordingId}~{uid}. Once; never on a
                     // take a steward already cleared or hid, never on an erased one.
                     || (notAnon()
@@ -625,7 +628,7 @@ service cloud.firestore {
                         && !('modHiddenAt' in resource.data)
                         && !('modClearedAt' in resource.data)
                         && resource.data.get('consent', '') != 'deleted'
-                        && existsAfter(/databases/$(database)/documents/afd_flags/$(entryId + '~' + recordingId + '~' + request.auth.uid)))
+                        && getAfter(/databases/$(database)/documents/afd_flags/$(entryId + '~' + recordingId + '~' + request.auth.uid)).data.reason == 'notme')
                     // A VOICE NOTE'S LANGUAGE (11-10) — the account that uploaded a
                     // note may correct the language it picked on Keep, and nothing
                     // else. Only on a note (the one slot that may be in any

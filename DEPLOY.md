@@ -205,6 +205,11 @@ about `afd_flags` just gets "couldn't send".
 
 Steward page: hakli.app/steward.html#reports.
 
+**Only "no permission" reports hide (2027-01-02).** From ~/afd, after `git pull`:
+`firebase deploy --only firestore:rules`, then `bash scripts/deploy-watch.sh` (emails about
+new reports). The order against the site doesn't matter: a page and rules that
+disagree still file the report, just without the hold.
+
 ---
 
 ## App Check — watching, then enforcing (10-19)

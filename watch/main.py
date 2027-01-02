@@ -14,6 +14,9 @@ Three jobs, one function, told apart by the Pub/Sub message:
                 steward page's Stats tab, or scripts/stats.mjs --field 14)
             Each alert waits 6 hours before it can repeat (silence: 24 hours),
             so one bad afternoon is one email, not twelve.
+            It also emails when someone has reported a voice or a word since
+            the last check: most reports hide nothing until a steward decides,
+            so a steward has to hear about them soon (2027-01-02).
             Every 3 hours it also recounts the public totals (below).
 
   "digest"  once a day (07:00 Utah) — the morning email: the last 24 hours in
@@ -158,6 +161,25 @@ def find_alerts(errors, events, now, field_until, last_event_at):
     return out
 
 
+def report_mail(flags):
+    """The email about newly reported voices and words, or None. Counts and
+    reasons only: who reported, who recorded and which word stay on the steward
+    page."""
+    new = [f for f in flags if not f.get("resolvedAt")]
+    if not new:
+        return None
+    names = {"rude": "rude or hurtful", "wrong": "wrong word",
+             "notme": "not my voice, or no permission", "other": "something else"}
+    reasons = Counter(f.get("reason") or "other" for f in new)
+    held = sum(1 for f in new if f.get("held"))
+    subject = nouns(len(new), "new report") + (" — no permission" if reasons["notme"] else "")
+    body = "\n".join([f"{n} × {names.get(r, r)}" for r, n in reasons.most_common()] + [
+        "",
+        f"Hidden until you decide: {held}. Still public: {len(new) - held}.",
+        "Listen and decide: https://hakli.app/steward.html#reports"])
+    return subject, body
+
+
 def due(key, sent, now):
     last = sent.get(key)
     return last is None or now - last >= COOLDOWN.get(key, COOLDOWN_DEFAULT)
@@ -181,7 +203,7 @@ def pct(n, d):
     return f"{round(100 * n / d)}%" if d else "–"
 
 
-def digest_text(events, errors, totals, prev_totals, alerts_sent, window_end):
+def digest_text(events, errors, totals, prev_totals, alerts_sent, window_end, waiting=0):
     c = tally(events)
     get = lambda ev, v="": c.get(f"{ev}|{v}", 0)
     lines = []
@@ -263,6 +285,9 @@ def digest_text(events, errors, totals, prev_totals, alerts_sent, window_end):
         lines.append("  more: node scripts/client-errors.mjs --days 1")
     else:
         lines.append("Nothing failed.")
+    if waiting:
+        lines.append("")
+        lines.append(f"Waiting for a steward: {nouns(waiting, 'report')} — https://hakli.app/steward.html#reports")
     if alerts_sent:
         lines.append("")
         lines.append("Alerts sent: " + "; ".join(alerts_sent))
@@ -364,6 +389,12 @@ def run_check(now):
         fired.append(subject)
         log("WARNING", "AFD_ALERT " + subject, key=key)
     patch = {"checkedAt": now}
+    # reports since the last check; if the mail fails, the next check tries again
+    mail = report_mail(since("afd_flags", st.get("flagsAt") or now - HOUR))
+    if mail is None or send_mail(*mail):
+        patch["flagsAt"] = now
+    elif not st.get("flagsAt"):
+        patch["flagsAt"] = now - HOUR
     if fired:
         patch["sent"] = sent
         patch["recent"] = ((st.get("recent") or []) + [{"at": now, "subject": s} for s in fired])[-30:]
@@ -381,7 +412,8 @@ def run_digest(now):
     prev = st.get("digestTotals")
     totals = refresh_public(now)
     recent = [r.get("subject") for r in (st.get("recent") or []) if r.get("at") and r["at"] >= start]
-    body = digest_text(events, errors, totals, prev, recent, now)
+    waiting = sum(1 for s in db().collection("afd_flags").stream() if not (s.to_dict() or {}).get("resolvedAt"))
+    body = digest_text(events, errors, totals, prev, recent, now, waiting)
     day_id = "day_" + now.astimezone(UTC).strftime("%Y-%m-%d")
     db().collection("afd_stats").document(day_id).set(day_doc(events, errors, totals, start, now))
     state_ref().set({"digestAt": now, "digestTotals": totals}, merge=True)

@@ -1,9 +1,10 @@
 /**
  * Reports, holds and steward decisions (10-26) — Firestore emulator suite
  * ============================================================================
- * Trust by default, hold after a report:
+ * Trust by default; only a "no permission" report (notme) holds:
  *   • anyone signed in may report a voice or a contributed word, once; the
- *     report and the hold go in ONE batch (the hold needs the report to exist)
+ *     report and the hold go in ONE batch (the hold needs the report to exist,
+ *     with that reason). Any other reason queues and the thing stays up
  *   • a held voice leaves public listening (allowPlayback false); its speaker
  *     can still withdraw or erase it, but can't make it playable
  *   • only a steward releases a hold: clear (show again, later reports no
@@ -62,16 +63,16 @@ after(async () => { await testEnv.cleanup(); });
 beforeEach(async () => { await testEnv.clearFirestore(); await seed(); });
 
 // report + hold, the way the app sends it
-function reportVoice(db, r, uid, { hold = true, reason = "rude", extra = {} } = {}) {
+function reportVoice(db, r, uid, { hold = true, reason = "notme", extra = {} } = {}) {
   const b = writeBatch(db);
   b.set(flag(db, vId(r, uid)), { kind: "voice", entryId: E, recordingId: r, reason, by: uid,
                                  at: serverTimestamp(), held: hold, ...extra });
   if(hold) b.update(rec(db, r), { heldAt: serverTimestamp(), allowPlayback: false });
   return b.commit();
 }
-function reportCard(db, uid, { hold = true, e = E } = {}) {
+function reportCard(db, uid, { hold = true, e = E, reason = "notme" } = {}) {
   const b = writeBatch(db);
-  b.set(flag(db, cId(uid, e)), { kind: "card", entryId: e, reason: "wrong", by: uid, at: serverTimestamp(), held: hold });
+  b.set(flag(db, cId(uid, e)), { kind: "card", entryId: e, reason, by: uid, at: serverTimestamp(), held: hold });
   if(hold) b.update(ent(db, e), { heldAt: serverTimestamp() });
   return b.commit();
 }
@@ -79,6 +80,18 @@ function reportCard(db, uid, { hold = true, e = E } = {}) {
 describe("reporting a voice", () => {
   it("anyone signed in reports and holds it in one batch", async () => {
     await assertSucceeds(reportVoice(asOther(), "r1", "uOther"));
+  });
+  for(const reason of ["rude", "wrong", "other"]){
+    it(`"${reason}" can't hold it: the report queues and the voice stays public`, async () => {
+      await assertFails(reportVoice(asOther(), "r1", "uOther", { reason }));
+      await assertSucceeds(reportVoice(asOther(), "r1", "uOther", { reason, hold: false }));
+      await assertSucceeds(getDoc(rec(asPublic(), "r1")));
+      await assertSucceeds(reportVoice(asThird(), "r1", "uThird"));      // a no-permission report still holds it
+    });
+  }
+  it("someone who reported it as rude can't hold it afterwards on that report", async () => {
+    await assertSucceeds(reportVoice(asOther(), "r1", "uOther", { reason: "rude", hold: false }));
+    await assertFails(updateDoc(rec(asOther(), "r1"), { heldAt: serverTimestamp(), allowPlayback: false }));
   });
   it("with a spoken reason in their own folder", async () => {
     await assertSucceeds(reportVoice(asOther(), "r1", "uOther", { extra: { audioPath: `afd_flags/uOther/${vId("r1","uOther")}.webm` } }));
@@ -118,7 +131,7 @@ describe("reporting a voice", () => {
   });
   it("a hold can't sneak in other fields", async () => {
     const db = asOther(), b = writeBatch(db);
-    b.set(flag(db, vId("r1", "uOther")), { kind: "voice", entryId: E, recordingId: "r1", reason: "rude", by: "uOther", at: serverTimestamp(), held: true });
+    b.set(flag(db, vId("r1", "uOther")), { kind: "voice", entryId: E, recordingId: "r1", reason: "notme", by: "uOther", at: serverTimestamp(), held: true });
     b.update(rec(db, "r1"), { heldAt: serverTimestamp(), allowPlayback: false, consent: "withdrawn" });
     await assertFails(b.commit());
   });
@@ -188,6 +201,10 @@ describe("steward decides on a voice", () => {
 describe("reporting a word card", () => {
   it("anyone signed in reports and holds a contributed word", async () => {
     await assertSucceeds(reportCard(asOther(), "uOther"));
+  });
+  it("any other reason queues the word but can't hold it", async () => {
+    for(const reason of ["rude", "wrong", "other"]) await assertFails(reportCard(asOther(), "uOther", { reason }));
+    await assertSucceeds(reportCard(asOther(), "uOther", { reason: "wrong", hold: false }));
   });
   it("its creator can't", async () => {
     await assertFails(reportCard(asOwner(), "uOwner"));

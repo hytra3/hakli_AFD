@@ -27,11 +27,13 @@
   leaves the dictionary list (index.html) and the recorder's word-by-word walk,
   but stays in afd-words.js, so a speaker's withdrawal still reaches its takes.
 
-  Reports (10-26): voices and words people reported (afd-flag.js). One report
-  holds the thing out of sight; here the steward listens — to it and to any
+  Reports (10-26): voices and words people reported (afd-flag.js). A "no
+  permission" report holds the thing out of sight; any other leaves it up
+  (2027-01-02). Here the steward listens — to it and to any
   spoken reason — and decides:
     • Looks fine — show it → releases the hold, marks it cleared (a later
-                             report queues it here but no longer holds it)
+                             report queues it here but no longer holds it);
+                             if nothing was held, just closes the report
     • Keep it hidden       → modHiddenAt on a voice / hiddenAt on a word;
                              "Show again" undoes it
     • Send a note          → afd_notices: a reason pictogram, a spoken note
@@ -587,6 +589,7 @@ function targetBadges(g){
   out.push(`<span class="badge">${H(g.kind === "voice" ? "stw.flag.voice" : "stw.flag.card")}</span>`);
   if(!t){ out.push(`<span class="badge hid">${H("stw.flag.gone")}</span>`); return out; }
   if(t.heldAt) out.push(`<span class="badge new">${H("stw.flag.held")} · ${esc(when(t.heldAt))}</span>`);
+  else if(g.open && (g.kind === "voice" ? t.allowPlayback === true : !t.hiddenAt && !t.removedAt)) out.push(`<span class="badge">${H("stw.flag.up")}</span>`);
   if(g.kind === "voice"){
     if(t.modHiddenAt) out.push(`<span class="badge hid">${H("stw.flag.modhidden")}</span>`);
     if(t.consent === "withdrawn") out.push(`<span class="badge hid">${H("stw.flag.withdrawn")}</span>`);
@@ -733,7 +736,14 @@ async function resolveFlags(g, resolution){
 // the rules check the same.
 async function clearTarget(g){
   const uid = auth.currentUser.uid, t = g.target;
-  if(t && g.kind === "voice" && t.consent !== "deleted"){
+  // Nothing was held or hidden: just close the report. No modClearedAt, which
+  // would stop a later "no permission" report from hiding it at once.
+  if(t && !t.heldAt && !hiddenNow(g)){
+    if(g.kind === "card" && contributed(g) && !t.removedAt && !t.reviewedAt){
+      await updateDoc(doc(db, "afd_entries", g.entryId), { reviewedAt: serverTimestamp() });
+      t.reviewedAt = Date.now();
+    }
+  }else if(t && g.kind === "voice" && t.consent !== "deleted"){
     let cardPublic = true;
     if(t.speakerId){ try{ const sn = await getDoc(doc(db, "afd_speakers", t.speakerId)); if(sn.exists()) cardPublic = (sn.data() || {}).consent === "public"; }catch(_){} }
     const playable = t.consent === "public" && cardPublic;
