@@ -1498,12 +1498,21 @@ trust by default, hold after a report; **one report is enough** (no counting, no
 flat hierarchy, and it can't be rallied against a rival family); a steward decides;
 **moderation is not consent** — withdrawal stays the speaker's own act.
 
+**Narrowed 2027-01-02 (Marty's choice):** only a 🙅 *not my voice / no permission* report
+hides a voice or word before a steward looks. 🚫 rude, ❌ wrong word and ❓ something else
+queue, and the thing stays up, so one mistaken or ill-meant report can't silence a speaker.
+Still no counting. Because most reports no longer hide anything, `afd-watch` emails about
+new ones at its next check (every 30 minutes) and the morning digest says how many wait.
+Closing a report that held nothing doesn't stamp `modClearedAt`, so a later
+no-permission report can still hide that voice. Known limit: a false no-permission report
+still hides a voice until a steward clears it (after that, no report can hide it again).
+
 - **Report** (`afd-flag.js`): a quiet ⚑ beside anyone else's voice, and "Report this
   word" under Share on any card but your own. Four pictograms (🚫 rude or hurtful ·
   ❌ wrong word · 🙅 not my voice / no permission · ❓ something else), plus the reason
   **spoken**, optionally. One report per person per thing: `afd_flags/{entryId}~{recordingId|card}~{uid}`.
-- **Hold**: the report and the hold go in **one batch**; the rules allow the hold only
-  when that report exists (`existsAfter`). A held voice gets `heldAt` and
+- **Hold** (no-permission reports only): the report and the hold go in **one batch**; the rules allow the hold only
+  when that report exists with that reason (`getAfter`). A held voice gets `heldAt` and
   `allowPlayback:false`, so it leaves listening, search and the counts, and afd-revoke
   rotates any link already handed out — no new server code. A held contributed word gets
   `heldAt` and leaves the dictionary like a hidden one. Seeded words can be reported but

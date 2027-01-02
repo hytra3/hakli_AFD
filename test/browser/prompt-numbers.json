@@ -980,6 +980,7 @@
   "A11.413": "screen:send.voice.msg",
   "A11.414": "screen:send.voice.msg0",
   "A11.415": "screen:send.voice.got",
-  "A11.416": "screen:send.voice.gone"
+  "A11.416": "screen:send.voice.gone",
+  "A11.417": "screen:stw.flag.up"
  }
 }

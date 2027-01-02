@@ -9,9 +9,9 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, collectionGroup,
 import { ref, getDownloadURL, uploadBytes }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 // voices already heard, kept on the phone for playing without signal (10-19)
-import { savedUrl, remember, forgetGone } from "./afd-voices.js?v=b0102a";
+import { savedUrl, remember, forgetGone } from "./afd-voices.js?v=b0102c";
 // reporting a voice or a word (10-26)
-import { reportSheet } from "./afd-flag.js?v=b0102a";
+import { reportSheet } from "./afd-flag.js?v=b0102c";
 
 let CFG = { db:null, store:null, recorderUrl:"index.html",
             mode:()=>"bridge", user:()=>null, banner:()=>{} };
@@ -881,9 +881,9 @@ function voiceAvatarBtn(rec, thumbEl, playBtn, setUrl){
   return b;
 }
 
-/* Report a voice (10-26) — on anyone else's voice. One report holds it at once
-   (it leaves public listening) until a steward decides; the row goes away here
-   too. Signed out, the sheet says to sign in. */
+/* Report a voice (10-26) — on anyone else's voice. A "no permission"
+   report holds it at once (it leaves public listening, and the row goes away
+   here too) until a steward decides; any other reason only queues. Signed out, the sheet says to sign in. */
 function flagFace(rec){ return `<span style="display:grid;place-items:center;width:100%;height:100%;background:${rec.avatar.bg}">${rec.avatar.svg}</span>`; }
 function flagBtn(rec, gone){
   const b=document.createElement("button");
@@ -1741,9 +1741,9 @@ async function entryCard(res, lead){
     ${biLabel("card.share")}`;
     share.addEventListener("click", (e)=>{ e.stopPropagation(); shareEntry(res.entryId, meta, recs.some(r => r.consent==="public"), CFG.mode()); });
     detail.appendChild(share);
-    // Report this word (10-26) — anyone but its creator. A contributed word is
-    // held out of the dictionary until a steward decides; a seeded one can only
-    // be reported (the steward still hears about it).
+    // Report this word (10-26) — anyone but its creator. A contributed word
+    // reported as "no permission" is held out of the dictionary until a steward
+    // decides; any other reason, and any report on a seeded word, only queues (the steward still hears about it).
     const me = CFG.user();
     if(!(me && meta.source==="user" && meta.createdBy===me.uid)){
       const rp=document.createElement("button");

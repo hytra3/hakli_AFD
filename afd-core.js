@@ -1140,7 +1140,7 @@ window.AFDCore = (function(){
     "notice.hear":          { en:"Listen to the note", ar:"استمع إلى الرسالة", icon:"\u{1F50A}" },
     "notice.ok":            { en:"OK",                 ar:"حسنًا", icon:"\u2714" },
     "stw.tab.flags":        { en:"Reports",            ar:"البلاغات" },
-    "stw.flags.lead":       { en:"Voices and words people reported. A report keeps it out of sight until you decide. Withdrawal stays each speaker's own — you can't do that from here.", ar:"أصواتٌ وكلماتٌ أبلغ عنها الناس. يبقى البلاغ ما أُبلغ عنه بعيدًا عن الأنظار حتى تقرّر. يبقى السحب حقًّا لكل متحدّث — لا يمكنك فعله من هنا." },
+    "stw.flags.lead":       { en:"Voices and words people reported. Only a “no permission” report hides something until you decide; anything else stays up meanwhile. Withdrawal stays each speaker's own — you can't do that from here.", ar:"أصواتٌ وكلماتٌ أبلغ عنها الناس. بلاغ «بلا إذن» وحده يُخفي الشيء حتى تقرّر، وما عداه يبقى ظاهرًا. يبقى السحب حقًّا لكل متحدّث — لا يمكنك فعله من هنا." },
     "stw.flags.open":       { en:"Open",               ar:"مفتوحة" },
     "stw.flags.done":       { en:"Decided",            ar:"تقرّرت" },
     "stw.empty.flags":      { en:"No reports.",        ar:"لا بلاغات." },
@@ -1354,6 +1354,8 @@ window.AFDCore = (function(){
     "send.voice.msg0":         { en:"A voice for you from the Hakli dictionary:", ar:"صوتٌ لك من قاموس الحَكلي:" },
     "send.voice.got":          { en:"This voice was sent to you", ar:"أُرسِل إليك هذا الصوت", icon:"\u{1F48C}" },
     "send.voice.gone":         { en:"This voice isn't available any more.", ar:"لم يعد هذا الصوت متاحًا." },
+    // reports that don't hide anything (2027-01-02); Arabic is a draft
+    "stw.flag.up":             { en:"still public", ar:"ما زال ظاهرًا للجميع" },
   };
   /* Lines no page shows any more. They stay in the list, because the prompts
      tool numbers its lines by position and helpers work from those numbers, but

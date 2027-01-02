@@ -797,6 +797,45 @@ class Watch(unittest.TestCase):
         self.assertEqual(self.m.digest_subject(self.now, 1, 1, 1), "Daily, Sun 18 Oct: 1 search · 1 voice · 1 error")
         self.assertEqual(self.m.digest_subject(self.now, 2, 32, 0), "Daily, Sun 18 Oct: 2 searches · 32 voices · 0 errors")
 
+    def test_new_reports_are_mailed(self):
+        m = self.m.report_mail([{"reason": "rude", "held": False, "by": "uSecret"}, {"reason": "notme", "held": True},
+                                {"reason": "wrong", "held": False, "resolvedAt": self.now}])
+        self.assertEqual(m[0], "2 new reports — no permission")
+        self.assertIn("Hidden until you decide: 1. Still public: 1.", m[1])
+        self.assertIn("steward.html#reports", m[1])
+        self.assertNotIn("uSecret", m[1])
+        self.assertIsNone(self.m.report_mail([]))
+        self.assertIsNone(self.m.report_mail([{"reason": "rude", "resolvedAt": self.now}]))
+
+    def check_with(self, state, flags, mailed):
+        ref = mock.MagicMock()
+        ref.get.return_value.to_dict.return_value = {"publicAt": self.now, **state}
+        asked = {}
+        def since(col, start):
+            asked[col] = start
+            return flags if col == "afd_flags" else []
+        with mock.patch.object(self.m, "db"), mock.patch.object(self.m, "state_ref", return_value=ref), \
+             mock.patch.object(self.m, "since", side_effect=since), \
+             mock.patch.object(self.m, "send_mail", return_value=mailed) as send:
+            self.m.db.return_value.collection.return_value.document.return_value.get.return_value.to_dict.return_value = {}
+            self.m.run_check(self.now)
+        return ref.set.call_args_list[0][0][0], asked["afd_flags"], send
+
+    def test_a_report_is_mailed_once_and_retried_if_the_mail_fails(self):
+        before = self.now - self.dt.timedelta(minutes=30)
+        one = [{"reason": "rude", "held": False}]
+        patch, start, send = self.check_with({"flagsAt": before}, one, True)
+        self.assertEqual((start, patch["flagsAt"], send.call_count), (before, self.now, 1))
+        patch, _, _ = self.check_with({"flagsAt": before}, one, False)
+        self.assertNotIn("flagsAt", patch)                 # keeps the old mark, so the next check sees it again
+        patch, _, send = self.check_with({"flagsAt": before}, [], True)
+        self.assertEqual((patch["flagsAt"], send.call_count), (self.now, 0))
+
+    def test_the_digest_says_how_many_reports_wait(self):
+        t = self.m.digest_text([], [], {"words": 1, "voices": 2, "speakers": 1}, None, [], self.now, 2)
+        self.assertIn("Waiting for a steward: 2 reports", t)
+        self.assertNotIn("Waiting for a steward", self.m.digest_text([], [], {}, None, [], self.now))
+
     def test_a_quiet_day_says_so(self):
         t = self.m.digest_text([], [], {"words": 1, "voices": 2, "speakers": 1}, None, [], self.now)
         self.assertIn("quiet day", t)
