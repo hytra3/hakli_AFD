@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex" />
 <title>Hakli words — steward</title>
-<link rel="icon" href="favicon.svg?v=b0102c" type="image/svg+xml" />
+<link rel="icon" href="favicon.svg?v=b0102d" type="image/svg+xml" />
 <!--
   Steward review of contributed words (the ones people add from add.html).
   Not linked from the app — like prompts/admin.html, the steward opens it
@@ -41,7 +41,7 @@
                              the next time they open the dictionary
   None of it touches a voice's consent: withdrawal stays the speaker's own.
 -->
-<link rel="stylesheet" href="afd-tools.css?v=b0102c" />
+<link rel="stylesheet" href="afd-tools.css?v=b0102d" />
 <style>
   html[dir="rtl"] .gloss .ar{margin-left:0; margin-right:8px}
 
@@ -213,16 +213,16 @@
   </div>
 </div>
 
-<script src="afd-core.js?v=b0102c"></script>
-<script src="afd-instance.js?v=b0102c"></script>
-<script src="afd-tools.js?v=b0102c"></script>
+<script src="afd-core.js?v=b0102d"></script>
+<script src="afd-instance.js?v=b0102d"></script>
+<script src="afd-tools.js?v=b0102d"></script>
 <script>AFDTools.mountHead(document.getElementById("head"), "words"); AFDTools.mountSignin(document.getElementById("signin")); AFDTools.paint();</script>
 <script type="module">
-import { stewardPage, say, code } from "./afd-steward.js?v=b0102c";
+import { stewardPage, say, code } from "./afd-steward.js?v=b0102d";
 import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp, deleteField, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, deleteObject, getDownloadURL, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 // reports & notes to contributors (10-26)
-import { REASONS, reasonIcon, voiceNote, audioExt } from "./afd-flag.js?v=b0102c";
+import { REASONS, reasonIcon, voiceNote, audioExt } from "./afd-flag.js?v=b0102d";
 
 const $ = id => document.getElementById(id);
 const { app, auth, db } = stewardPage({ onReady: () => load() });   // sign-in, shared by the steward pages
@@ -628,7 +628,7 @@ function flagCard(g){
   const e = g.entry || {}, t = g.target || {};
   const el = document.createElement("div");
   el.className = "card word" + (hiddenNow(g) ? " is-hidden" : "");
-  const face = e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy">` : (e.pic ? AFDCore.picHTML(e.pic) : "?");
+  const face = e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy">` : (e.pic ? AFDCore.picHTML(e.pic) : AFDCore.wordPicture(g.entryId) || "?");
   const gloss = e.gloss || (e.glossAr ? "" : T("stw.nomeaning"));
   const who = g.kind === "voice"
     ? `${H("stw.flag.recby")} <span title="${esc(t.uid)}">${esc(String(t.uid || "?").slice(0, 6))}</span>` +
@@ -898,7 +898,7 @@ async function cardPreview(id){
   const d = sn.data() || {};
   let n = 0;
   try{ n = (await getDocs(collection(db, "afd_entries", id, "recordings"))).size; }catch(_){}
-  return { d, n, gloss: d.gloss || d.glossAr || id, face: d.image ? `<img src="${esc(d.image)}" alt="">` : (d.pic ? AFDCore.picHTML(d.pic) : "?") };
+  return { d, n, gloss: d.gloss || d.glossAr || id, face: d.image ? `<img src="${esc(d.image)}" alt="">` : (d.pic ? AFDCore.picHTML(d.pic) : AFDCore.wordPicture(id) || "?") };
 }
 
 function paintInbox(){
@@ -1001,7 +1001,7 @@ function row(w){
   const el = document.createElement("div");
   el.className = "card word" + (d.hiddenAt ? " is-hidden" : "");
 
-  const face = d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : (d.pic ? AFDCore.picHTML(d.pic) : "?");
+  const face = d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : (d.pic ? AFDCore.picHTML(d.pic) : AFDCore.wordPicture(id) || "?");
   const gloss = d.gloss || (d.glossAr ? "" : T("stw.nomeaning"));
   const badges = [];
   // the words are translated; the date beside them is data
