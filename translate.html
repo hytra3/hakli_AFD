@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta name="google" content="notranslate" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>Hakli — translate sentences</title>
+<link rel="icon" href="favicon.svg?v=b0102g" type="image/svg+xml" />
+<!--
+  For a helper who knows Hakli and Arabic: every public sentence in one list, to
+  write what it means (afd-translate.js). NOT a steward page. Anyone with an
+  ordinary sign-in can use it, and it shows nothing the dictionary doesn't show
+  everybody, so a translator never needs the steward's tools. Not linked from the
+  app; the steward page's Translate tab gives the address to send.
+-->
+<link rel="stylesheet" href="afd-card.css?v=b0102g" />
+<link rel="stylesheet" href="afd-tools.css?v=b0102g" />
+</head>
+<body>
+<div class="wrap">
+  <div class="navrow"><button id="lang"></button></div>
+  <div class="top">
+    <h1 data-t="trans.title">Translate sentences</h1>
+    <div class="who"><span id="who"></span> <a href="#" id="signout" class="small hidden" data-t="tools.signout">sign out</a></div>
+  </div>
+  <div class="lead" data-t="trans.lead"></div>
+  <div id="signin" class="card hidden">
+    <div class="lead" data-t="trans.signin"></div>
+    <div id="signinHost"></div>
+    <div id="authmsg" class="msg" role="status"></div>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script src="afd-core.js?v=b0102g"></script>
+<script src="afd-instance.js?v=b0102g"></script>
+<script src="afd-tools.js?v=b0102g"></script>
+<script>AFDTools.mountSwitch(document.getElementById("lang")); AFDTools.paint();</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getStorage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+import { startAppCheck } from "./afd-appcheck.js?v=b0102g";
+import { mountSignIn, finishEmailLink } from "./afd-signin.js?v=b0102g";
+import { initCard } from "./afd-card.js?v=b0102g";
+import { mountTranslate } from "./afd-translate.js?v=b0102g";
+
+const $ = id => document.getElementById(id);
+const app = initializeApp(window.AFDInstance.firebase);
+startAppCheck(app);
+const auth = getAuth(app), db = getFirestore(app), store = getStorage(app);
+initCard({ db, store, mode: () => AFDTools.mode, user: () => auth.currentUser });
+
+const label = k => AFDCore.tHTML(k, AFDTools.mode), showError = h => { $("authmsg").innerHTML = h || ""; };
+const form = mountSignIn($("signinHost"), { auth, label, showError });
+finishEmailLink(auth, { label, showError });
+let list = null;
+AFDTools.onChange(() => { if(form && form.repaint) form.repaint(); });
+$("signout").onclick = e => { e.preventDefault(); signOut(auth); };
+
+let shownFor = null;
+onAuthStateChanged(auth, u => {
+  const named = !!u && !u.isAnonymous;
+  $("signin").classList.toggle("hidden", named);
+  $("signout").classList.toggle("hidden", !named);
+  $("who").textContent = named ? (u.email || u.phoneNumber || u.displayName || AFDTools.text("tools.signedin")) : "";
+  if((named ? u.uid : null) === shownFor) return;
+  shownFor = named ? u.uid : null;
+  $("list").innerHTML = "";                         // another account: its own list
+  if(!named) return;
+  const host = document.createElement("div"); $("list").appendChild(host);
+  list = mountTranslate(host, { db, store }); list.load();
+});
+</script>
+</body>
+</html>

@@ -1391,6 +1391,27 @@ window.AFDCore = (function(){
     "wt.elder.saved":          { en:"Their yes is saved. Keep the word.", ar:"حُفِظت موافقته. احتفظ بالكلمة." },
     "wt.elder.hear":           { en:"Listen to it together.", ar:"استمِعا إليه معًا." },
     "wt.howto.elder":          { en:"Record an elder", ar:"سجّل صوت كبير السنّ" },
+    // what a recorded sentence means (2027-01-02, afd-card.js meaningBlock). Arabic is a draft.
+    "mean.add":                { en:"Write what it means", ar:"اكتب معنى الجملة" },
+    "mean.edit":               { en:"Change the meaning", ar:"عدّل المعنى" },
+    "mean.words":              { en:"Word by word (if you like)", ar:"كلمة بكلمة (إن شئت)" },
+    "mean.words.hint":         { en:"Arabic or English, in the order you hear the Hakli. Put a comma between the words.", ar:"بالعربية أو الإنجليزية، بترتيب الكلمات كما تسمعها بالحَكلية. ضع فاصلة بين الكلمات." },
+    "mean.offline":            { en:"No signal. Keep this open and save when it's back.", ar:"لا توجد شبكة. أبقِ الصفحة مفتوحة واحفظ حين تعود." },
+    "stw.todo.mean":           { en:"Sentences with no meaning", ar:"جُمل بلا معنى مكتوب" },
+    // the Translate sentences list (afd-translate.js). Arabic is a draft.
+    "trans.title":             { en:"Translate sentences", ar:"ترجمة الجُمل" },
+    "trans.lead":              { en:"Listen, write what the sentence means in Arabic, then save. The next one plays by itself. Stop whenever you like and carry on later.", ar:"استمِع، واكتب معنى الجملة بالعربية، ثم احفظ. تُشغَّل الجملة التالية من تلقاء نفسها. توقّف متى شئت وأكمِل لاحقًا." },
+    "trans.count":             { en:"{n} of {m} translated", ar:"تُرجِم {n} من {m}" },
+    "trans.f.todo":            { en:"Not translated", ar:"لم تُترجَم" },
+    "trans.f.words":           { en:"No word by word", ar:"بلا «كلمة بكلمة»" },
+    "trans.f.all":             { en:"All", ar:"الكل" },
+    "trans.listen":            { en:"Listen", ar:"استمع" },
+    "trans.slow":              { en:"Slowly", ar:"ببطء" },
+    "trans.next":              { en:"Save and next", ar:"احفظ ثم التالية" },
+    "trans.en":                { en:"English (if you like)", ar:"بالإنجليزية (إن شئت)" },
+    "trans.end":               { en:"That was the last one in this list. Thank you!", ar:"كانت هذه آخر جملة في هذه القائمة. شكرًا!" },
+    "trans.helper":            { en:"A helper doesn't need to be a steward. Send them this page:", ar:"لا يحتاج المساعد إلى أن يكون مشرفًا. أرسِل إليه هذه الصفحة:" },
+    "trans.signin":            { en:"Sign in to translate. What you write is saved under your account.", ar:"سجّل الدخول لتترجم. يُحفَظ ما تكتبه باسم حسابك." },
   };
   /* Lines no page shows any more. They stay in the list, because the prompts
      tool numbers its lines by position and helpers work from those numbers, but

@@ -1832,3 +1832,22 @@ talking *about* the word — use, a story, another form — in **any language**.
 - The same elder recorded again after the box was unticked is asked again and gets a second code. That
   is the safe side: the app can't know it is the same person.
 - The printed helper sheet lives in the project's files, not here. Arabic is a draft for review.
+
+## What a sentence means (2027-01-02)
+- **Hakli sentences are not spelled out.** Arabic letters miss about six Hakli sounds and English letters
+  are worse, so a sentence recording carries its *equivalent* in Arabic and/or English instead. Cutting
+  the audio into words was turned down too: cumbersome, and it distracts from getting the words. Later, if at all.
+- **Word by word is optional**, folded under the two meanings: what each Hakli word means, in the order it
+  is heard, parted by commas (or by spaces when there are none).
+- **It is a label on the recording** (`meaning: { ar, en, words }`), not a second collection: it is hidden,
+  moved and erased with the voice, and every export already carries it. Each part names its writer. Anyone
+  signed in fills an empty part; a written part changes only by its writer, the uploader or a steward.
+- **It never stands in the way of recording.** The recorder asks nothing; the form is on the card.
+- **Translating in bulk** (`afd-translate.js`): every public sentence in one list, play or play slowly, Arabic
+  then word by word, "Save and next" plays the next. It is a tab on the steward page and a page of its own,
+  `translate.html`, for a translator. That page needs only an ordinary sign-in: making a translator a
+  steward would also let them hide words, move voices, hear withdrawn and reported ones and read help messages.
+- **`sentences.jsonl`** in both export packages pairs each sentence with its meaning and with recordings of
+  the card's own word said alone, and marks which voices may be given to a speech model (`mlTraining`).
+- Deploy order: `firebase deploy --only firestore:rules` first, then publish. Before the rules are out,
+  saving a meaning says it couldn't. `mean.*`, `trans.*` and `stw.todo.mean` Arabic is a draft for review.

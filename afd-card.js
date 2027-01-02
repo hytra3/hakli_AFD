@@ -451,6 +451,8 @@ async function listPlayable(entryId, opts){
              cameFrom: (v.refiledFrom && v.refiledFrom.recordingId) || null,   // its id before a steward moved it here
              speakerId:v.speakerId||null, viaAgent: v.viaAgent===true,
              type: v.type || v.phase || "word",
+             meaning: v.meaning || null,   // what a sentence means (meaningBlock)
+             phase: v.phase || null,
              lang: v.lang || null,     // shown on voice notes, which may be in any language
              // What the viewer can act on is whether others can HEAR it. A take
              // labelled public but uploaded hidden (its speaker card was withdrawn)
@@ -938,6 +940,139 @@ function sendVoiceBtn(rec){
   return b;
 }
 
+/* ---- what a recorded sentence means (2027-01-02) ---------------------------
+   Hakli itself is not written down here (Arabic letters miss about six of its
+   sounds). Instead a sentence carries its equivalent in Arabic and/or English,
+   and, if someone likes, a word-by-word line: what each Hakli word means, in the
+   order it is heard. It is a label on the recording, so it is read, hidden and
+   erased with it:
+     meaning: { ar:{text,by,at}, en:{text,by,at}, words:{list,lang,by,at} }
+   Each part has its own writer. Anyone signed in may fill an empty part; a part
+   already written is changed only by its writer, by whoever uploaded the sentence,
+   or by a steward (rules: meaningOK). Nothing shows in the sound view. */
+const SM_MAX = 300, SM_WORDS = 40;
+const isSentence = rec => rec.type === "context" || (!rec.type && rec.phase === "context");
+function smWords(s){                       // commas part the words; with none, spaces do
+  s = String(s || "");
+  const sep = /[,\u060C;\u061B\n|]/;
+  return (sep.test(s) ? s.split(new RegExp(sep.source, "g")) : s.split(/\s+/))
+    .map(x => x.trim().replace(/\s+/g, " ").slice(0, 40)).filter(Boolean).slice(0, SM_WORDS);
+}
+const smLang = list => /[\u0600-\u06FF]/.test(list.join("")) ? "ar" : "en";
+function smChips(list){
+  const l = smLang(list);
+  return `<span class="sm-words" dir="${l === "ar" ? "rtl" : "ltr"}" lang="${l}">` +
+         list.map(w => `<span class="sm-w">${escapeHtml(w)}</span>`).join("") + `</span>`;
+}
+// opts.bulk (afd-translate.js): the form stays open, Arabic then word by word in
+// plain sight, English folded; onSaved(rec) after a write, next() after Save.
+function meaningBlock(rec, opts){
+  opts = opts || {};
+  const m = CFG.mode();
+  const box = document.createElement("div"); box.className = "sm";
+  if(m === "sound" || !isSentence(rec) || !CFG.db){ box.hidden = true; return box; }
+  let steward = false;
+  const u = CFG.user(), me = u && !u.isAnonymous ? u.uid : null;
+  const part = k => (rec.meaning && rec.meaning[k]) || null;
+  const canWrite = k => !!me && (!part(k) || part(k).by === me || rec.uid === me || steward);
+  const KEYS = ["ar", "en", "words"];
+
+  function paint(){
+    const ar = part("ar"), en = part("en"), w = part("words");
+    const list = w && Array.isArray(w.list) ? w.list : [];
+    let html = "";
+    if(ar) html += `<p class="sm-ar" dir="rtl" lang="ar">${escapeHtml(ar.text)}</p>`;
+    if(en && m === "bridge") html += `<p class="sm-en" dir="ltr" lang="en">${escapeHtml(en.text)}</p>`;
+    if(list.length && (m === "bridge" || smLang(list) === "ar")) html += smChips(list);
+    box.innerHTML = html;
+    if(KEYS.some(canWrite)){
+      const any = !!html;              // something to read here (Arabic-only view hides the English)
+      const b = document.createElement("button"); b.type = "button"; b.className = "sm-open" + (any ? " has" : "");
+      b.innerHTML = `<span aria-hidden="true">${any ? "\u270E" : "+"}</span> ${biLabel(any ? "mean.edit" : "mean.add")}`;
+      b.addEventListener("click", e => { e.stopPropagation(); edit(true); });
+      box.appendChild(b);
+    }
+    box.hidden = !box.childNodes.length;
+  }
+
+  function edit(focus){
+    const w = part("words");
+    const list = w && Array.isArray(w.list) ? w.list : [];
+    const field = (k, dir) => `<label class="sm-field"><span>${AFDCore.tHTML("card.edit." + k, m)}</span>` +
+      `<textarea rows="2" maxlength="${SM_MAX}" data-k="${k}" dir="${dir}" lang="${k}"${canWrite(k) ? "" : " readonly"}></textarea></label>`;
+    const fold = (key, open, body) => `<details class="sm-more"${open ? " open" : ""}><summary>${AFDCore.tHTML(key, m)}</summary>${body}</details>`;
+    const words = `<p class="sm-hint">${AFDCore.tHTML("mean.words.hint", m)}</p>` +
+      `<textarea rows="2" maxlength="600" data-k="words" dir="auto" aria-label="${escapeHtml(AFDCore.t("mean.words", m))}"${canWrite("words") ? "" : " readonly"}></textarea>` +
+      `<div class="sm-prev" aria-live="polite"></div>`;
+    box.hidden = false;
+    box.innerHTML = `<div class="sm-edit">` + field("ar", "rtl") +
+      (opts.bulk ? fold("mean.words", true, words) + fold("trans.en", !!part("en"), field("en", "ltr"))
+                 : field("en", "ltr") + fold("mean.words", list.length, words)) +
+      `<div class="sm-btns"><button type="button" class="sm-save">${AFDCore.tHTML(opts.bulk ? "trans.next" : "card.edit.save", m)}</button>` +
+      (opts.bulk ? "" : `<button type="button" class="sm-cancel">${AFDCore.tHTML("card.cancel", m)}</button>`) +
+      `</div><p class="sm-msg" role="status"></p></div>`;
+    const f = k => box.querySelector(`[data-k="${k}"]`);
+    f("ar").value = (part("ar") || {}).text || "";
+    f("en").value = (part("en") || {}).text || "";
+    f("words").value = list.join(smLang(list) === "ar" ? "\u060C " : ", ");
+    const prev = () => { const l = smWords(f("words").value); box.querySelector(".sm-prev").innerHTML = l.length ? smChips(l) : ""; };
+    f("words").addEventListener("input", prev); prev();
+    box.querySelector(".sm-edit").addEventListener("click", e => e.stopPropagation());
+    const cancel = box.querySelector(".sm-cancel"); if(cancel) cancel.addEventListener("click", paint);
+    box.querySelector(".sm-save").addEventListener("click", () => save(f));
+    if(opts.bulk) box.querySelector(".sm-edit").addEventListener("keydown", e => {
+      if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); save(f); } });
+    const was = KEYS.map(k => f(k).value).join("\n");
+    box.dirty = () => !!box.querySelector(".sm-edit") && KEYS.map(k => f(k).value).join("\n") !== was;
+    if(focus) f("ar").focus();
+  }
+
+  async function save(f){
+    const msg = box.querySelector(".sm-msg"), btn = box.querySelector(".sm-save");
+    const patch = {}, next = { ...(rec.meaning || {}) };
+    const stamp = o => ({ ...o, by: me, at: serverTimestamp() });
+    for(const k of KEYS){
+      if(!canWrite(k)) continue;
+      const old = part(k);
+      let val = null, same;
+      if(k === "words"){
+        const list = smWords(f(k).value);
+        if(list.length) val = { list, lang: smLang(list) };
+        same = JSON.stringify(list) === JSON.stringify((old && old.list) || []);
+      }else{
+        const text = f(k).value.trim().replace(/\s+/g, " ").slice(0, SM_MAX);
+        if(text) val = { text };
+        same = text === ((old && old.text) || "");
+      }
+      if(same) continue;
+      // one part at a time: what someone else wrote meanwhile is never sent back over
+      patch["meaning." + k] = val ? stamp(val) : deleteField();
+      if(val) next[k] = { ...val, by: me }; else delete next[k];
+    }
+    if(!Object.keys(patch).length){ if(opts.bulk) opts.next(); else paint(); return; }
+    // offline, the write would wait unseen and the button hang: keep the words in the form
+    if(navigator.onLine === false){ msg.innerHTML = AFDCore.tHTML("mean.offline", m); return; }
+    btn.disabled = true; msg.textContent = "";
+    try{
+      await updateDoc(doc(CFG.db, "afd_entries", rec.entryId, "recordings", rec.recordingId), patch);
+      rec.meaning = next;
+      if(!opts.bulk){ paint(); return; }
+      edit(false);                          // as saved, and no longer "unsaved"
+      opts.onSaved(rec); opts.next();
+    }catch(e){
+      console.warn("[AFD] meaning", e);
+      msg.innerHTML = AFDCore.tHTML("card.failed", m); btn.disabled = false;
+    }
+  }
+
+  if(opts.bulk && me) edit(false); else paint();
+  // a steward may also change what others wrote; known a moment later
+  if(me) amSteward().then(s => { if(!s) return; steward = true;
+    if(box.querySelector(".sm-edit")) box.querySelectorAll("[readonly]").forEach(x => x.removeAttribute("readonly"));
+    else paint(); });
+  return box;
+}
+
 function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
   const row=document.createElement("div");
   row.className="voice-row"; row.setAttribute("aria-pressed","false");
@@ -1054,6 +1189,7 @@ function buildVoiceRow(rec, thumbEl, playBtn, setUrl, onErased){
     row.appendChild(controls);
     row.appendChild(status);                 // own line under the voice, never squeezing the play button
   }
+  if(isSentence(rec) && rec.consent!=="deleted") row.appendChild(meaningBlock(rec));
   return row;
 }
 
@@ -1069,8 +1205,9 @@ function buildVoices(container, recs, thumbEl, playBtn, setUrl){
     const solo=document.createElement("div"); solo.className="solo-voice";
     solo.appendChild(voiceAvatarBtn(recs[0], thumbEl, playBtn, setUrl));
     solo.appendChild(sendVoiceBtn(recs[0]));
-    solo.appendChild(flagBtn(recs[0], ()=>{ solo.remove(); showEmpty(); }));
-    container.appendChild(solo); return;
+    const mean = isSentence(recs[0]) ? meaningBlock(recs[0]) : null;
+    solo.appendChild(flagBtn(recs[0], ()=>{ solo.remove(); if(mean) mean.remove(); showEmpty(); }));
+    container.appendChild(solo); if(mean) container.appendChild(mean); return;
   }
   if(recs.length===1){                       // a single voice, but it's yours → show the row to manage it
     const solo=document.createElement("div"); solo.className="voices-list";
@@ -1817,4 +1954,4 @@ async function entryCard(res, lead){
            missing: known===false && !localWord(res.entryId), get firstPlayable(){ return firstPlayable; } };
 }
 
-export { voicesOffline, voiceFace, primeCounts, primeAllSpellings, spellingsFor, entryCard, shareEntry, slotSection, playVoiceInto, setConsent, withdrawSpeaker, voiceAvatarBtn, buildVoiceRow, buildVoices, entryCounts, listPlayable, envelopeFor, downsampleEnv, boxBars, paintBox, applyBox, faunaAvatar, domainColor, playInto, hashInt, escapeHtml };
+export { meaningBlock, voicesOffline, voiceFace, primeCounts, primeAllSpellings, spellingsFor, entryCard, shareEntry, slotSection, playVoiceInto, setConsent, withdrawSpeaker, voiceAvatarBtn, buildVoiceRow, buildVoices, entryCounts, listPlayable, envelopeFor, downsampleEnv, boxBars, paintBox, applyBox, faunaAvatar, domainColor, playInto, hashInt, escapeHtml };

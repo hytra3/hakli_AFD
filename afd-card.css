@@ -336,3 +336,36 @@ body[data-mode="sound"] .afdcard .slot-add{font-size:18px; padding:11px 15px}
          border:none; border-radius:10px; background:transparent;
          color:var(--mist); font-weight:500; font-size:13.5px}
 .afdcard .reportit:hover, .afdcard .reportit:focus-visible{color:var(--mountain)}
+
+/* What a recorded sentence means (2027-01-02): Arabic first, English under it,
+   then the optional word-by-word line as small boxes in the order they are heard.
+   Not scoped to .afdcard: the steward page's list uses it too, hence the fallbacks. */
+.sm{width:100%; flex:1 0 100%; order:4; display:flex; flex-direction:column; align-items:flex-start; gap:6px; cursor:default}
+.sm[hidden]{display:none}
+.sm p{margin:0}
+.sm-ar{width:100%; font:600 18px/1.5 var(--sans, system-ui, sans-serif); color:var(--ink); overflow-wrap:anywhere}
+.sm-en{width:100%; font:400 15px/1.45 var(--sans, system-ui, sans-serif); color:var(--ink); opacity:.78; overflow-wrap:anywhere}
+[dir="rtl"] .sm-en{text-align:right}
+.sm-words{display:flex; flex-wrap:wrap; gap:6px; width:100%}
+.sm-words[dir="ltr"]{justify-content:flex-start}
+.sm-w{border:1px solid var(--mist-2, var(--line)); border-radius:9px; padding:5px 9px; font:500 14px/1.3 var(--sans, system-ui, sans-serif); color:var(--ink)}
+.sm-open, .sm-cancel{border:1px dashed var(--mist-2, var(--line)); background:transparent; color:var(--mountain, var(--ink));
+  border-radius:12px; min-height:40px; padding:8px 14px; font:600 14px/1.2 var(--sans, system-ui, sans-serif); cursor:pointer}
+.sm-open.has{border-color:transparent; padding-inline:0; min-height:32px; font-weight:500; font-size:13px; opacity:.8}
+.sm-open .en{font-weight:400; opacity:.7; margin-inline-start:4px}
+.sm-edit{width:100%; display:flex; flex-direction:column; gap:10px}
+.sm-field{display:flex; flex-direction:column; gap:4px; font:600 12px/1.3 var(--sans, system-ui, sans-serif); color:var(--ink)}
+.sm-edit textarea{width:100%; box-sizing:border-box; resize:vertical; font:16px/1.45 var(--sans, system-ui, sans-serif); color:var(--ink);
+  background:var(--cloud, var(--card)); padding:9px 10px; border:1.5px solid var(--mist-2, var(--line)); border-radius:10px}
+.sm-edit textarea[readonly]{opacity:.6}
+.sm-more summary{cursor:pointer; font:600 13px/1.5 var(--sans, system-ui, sans-serif); color:var(--ink); padding:4px 0}
+.sm-hint{font:13px/1.45 var(--sans, system-ui, sans-serif); color:var(--ink); opacity:.75; padding-bottom:6px}
+.sm-prev{margin-top:6px}
+.sm-btns{display:flex; gap:8px}
+.sm-save{border:none; background:var(--mountain, var(--go)); color:var(--cloud, var(--card)); border-radius:12px; min-height:42px; padding:8px 20px;
+  font:600 15px/1.2 var(--sans, system-ui, sans-serif); cursor:pointer}
+.sm-save:disabled{opacity:.5}
+.sm-msg{font:13px/1.4 var(--sans, system-ui, sans-serif); color:var(--danger, var(--stop))}
+.sm-msg:empty{display:none}
+.sm-edit .sub, .sm-edit .bi-en{font-weight:400; opacity:.75; margin-inline-start:4px}
+.sm-hint .sub, .sm-hint .bi-ar{display:block; margin-inline-start:0}

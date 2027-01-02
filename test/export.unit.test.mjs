@@ -246,3 +246,43 @@ describe("archive deposit", () => {
     assert.ok(wav.length > 48000 * 2 * 0.9, String(wav.length));   // about a second of audio
   });
 });
+
+describe("sentences that have a meaning", () => {
+  const REC = "afd_entries/ent_sun/recordings/";
+  const m = (o = {}) => ({ ar: { text: "طلعت الشمس", by: "uA" }, words: { list: ["طلعت", "الشمس"], lang: "ar", by: "uA" }, ...o });
+  const D = { ...DOCS,
+    "afd_speakers/spk_uA_01": { stewardUid: "uA", consent: "public", grant: { mlTraining: true, archivalDeposit: true, audioPath: "afd_consents/uA/g1.webm" } },
+    "afd_speakers/spk_uB_01": { stewardUid: "uB", consent: "public", grant: { mlTraining: false } },
+    [REC + "s_ok"]:   { uid: "uA", speakerId: "spk_uA_01", type: "context", consent: "public", allowPlayback: true, meaning: m() },
+    [REC + "s_b"]:    { uid: "uB", speakerId: "spk_uB_01", type: "context", consent: "public", allowPlayback: true, meaning: { en: { text: "sunrise", by: "uB" } } },
+    [REC + "s_none"]: { uid: "uA", speakerId: "spk_uA_01", type: "context", consent: "public", allowPlayback: true },
+    [REC + "s_wd"]:   { uid: "uA", speakerId: "spk_uA_01", type: "context", consent: "withdrawn", allowPlayback: false, meaning: m() },
+    [REC + "s_held"]: { uid: "uA", speakerId: "spk_uA_01", type: "context", consent: "public", allowPlayback: false, heldAt: ts("2026-10-03T00:00:00Z"), meaning: m() },
+    [REC + "w_b"]:    { uid: "uB", speakerId: "spk_uB_01", type: "word", consent: "public", allowPlayback: true },
+  };
+  const build = async (profile) => {
+    const p = await buildPackage({ db: fakeDb(D), bucket: fakeBucket(OBJ), instance: readInstance(), profile, concepts: {} });
+    const t = Object.fromEntries(p.files.map(f => [f.name, f.data.toString("utf8")]));
+    return { t, rows: t["sentences.jsonl"].trim().split("\n").filter(Boolean).map(JSON.parse) };
+  };
+  it("backup: one row each, shared ones only, with the word's own recordings, the same speaker's first", async () => {
+    const { rows } = await build("community");
+    assert.deepEqual(rows.map(r => r.recordingId).sort(), ["s_b", "s_ok"]);
+    const r = rows.find(x => x.recordingId === "s_ok");
+    assert.equal(r.meaning.ar, "طلعت الشمس");
+    assert.deepEqual(r.wordByWord, { lang: "ar", words: ["طلعت", "الشمس"] });
+    assert.deepEqual(r.word.recordings.map(w => [w.recordingId, w.sameSpeaker]), [["r_pub", true], ["w_b", false]]);
+  });
+  it("says whose voice may go to a speech model", async () => {
+    const { rows } = await build("community");
+    const by = Object.fromEntries(rows.map(r => [r.recordingId, r]));
+    assert.equal(by.s_ok.trainingAllowed, true); assert.equal(by.s_b.trainingAllowed, false);
+    assert.equal(by.s_ok.word.recordings.find(w => w.recordingId === "w_b").trainingAllowed, false);
+  });
+  it("archive: the meaning without the account that wrote it", async () => {
+    const { t, rows } = await build("archive");
+    assert.deepEqual(rows.map(r => r.recordingId), ["s_ok"]);
+    assert.ok(!/uA/.test(t["sentences.jsonl"] + t["recordings.jsonl"]));
+    assert.match(t["recordings.jsonl"], /طلعت الشمس/);
+  });
+});

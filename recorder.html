@@ -3078,7 +3078,8 @@ async function syncOne(rec){
     // take reached the dictionary and didn't show it until a reload. Redraw the
     // card once the upload lands, if it's still the word on screen.
     const host=document.getElementById("entryCardHost");
-    if(host && host.dataset.entry===rec.entryId && window.AFD && window.AFD.renderCard)
+    // (not over a sentence's meaning someone is in the middle of writing)
+    if(host && host.dataset.entry===rec.entryId && !host.querySelector(".sm-edit") && window.AFD && window.AFD.renderCard)
       window.AFD.renderCard(rec.entryId, host);
     return true;
   }catch(e){

@@ -29,7 +29,7 @@ const S = C.STRINGS;
 const I = sandbox.window.AFDInstance;
 
 const FILES = ["index.html", "add.html", "recorder.html", "welcome.html", "steward.html", "afd-flag.js",
-               "prompts/index.html", "prompts/admin.html", "warm.html", "afd-card.js", "afd-core.js", "afd-tools.js",
+               "prompts/index.html", "prompts/admin.html", "warm.html", "translate.html", "afd-translate.js", "afd-card.js", "afd-core.js", "afd-tools.js",
                "afd-steward.js", "afd-signin.js", "afd-prompts.js", "afd-voices.js", "afd-upload.js", "help.html", "howto.html", "about.html"];
 // literal keys in the ways the pages ask for text
 const PATTERNS = [
