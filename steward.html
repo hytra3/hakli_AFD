@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex" />
 <title>Hakli words — steward</title>
-<link rel="icon" href="favicon.svg?v=b0102g" type="image/svg+xml" />
+<link rel="icon" href="favicon.svg?v=b0102h" type="image/svg+xml" />
 <!--
   Steward review of contributed words (the ones people add from add.html).
   Not linked from the app — like prompts/admin.html, the steward opens it
@@ -41,8 +41,8 @@
                              the next time they open the dictionary
   None of it touches a voice's consent: withdrawal stays the speaker's own.
 -->
-<link rel="stylesheet" href="afd-card.css?v=b0102g" />
-<link rel="stylesheet" href="afd-tools.css?v=b0102g" />
+<link rel="stylesheet" href="afd-card.css?v=b0102h" />
+<link rel="stylesheet" href="afd-tools.css?v=b0102h" />
 <style>
   html[dir="rtl"] .gloss .ar{margin-left:0; margin-right:8px}
 
@@ -215,18 +215,18 @@
   </div>
 </div>
 
-<script src="afd-core.js?v=b0102g"></script>
-<script src="afd-instance.js?v=b0102g"></script>
-<script src="afd-tools.js?v=b0102g"></script>
+<script src="afd-core.js?v=b0102h"></script>
+<script src="afd-instance.js?v=b0102h"></script>
+<script src="afd-tools.js?v=b0102h"></script>
 <script>AFDTools.mountHead(document.getElementById("head"), "words"); AFDTools.mountSignin(document.getElementById("signin")); AFDTools.paint();</script>
 <script type="module">
-import { stewardPage, say, code } from "./afd-steward.js?v=b0102g";
-import { initCard } from "./afd-card.js?v=b0102g";
-import { mountTranslate } from "./afd-translate.js?v=b0102g";
+import { stewardPage, say, code } from "./afd-steward.js?v=b0102h";
+import { initCard } from "./afd-card.js?v=b0102h";
+import { mountTranslate } from "./afd-translate.js?v=b0102h";
 import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp, deleteField, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, deleteObject, getDownloadURL, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 // reports & notes to contributors (10-26)
-import { REASONS, reasonIcon, voiceNote, audioExt } from "./afd-flag.js?v=b0102g";
+import { REASONS, reasonIcon, voiceNote, audioExt } from "./afd-flag.js?v=b0102h";
 
 const $ = id => document.getElementById(id);
 const { app, auth, db } = stewardPage({ onReady: () => load() });   // sign-in, shared by the steward pages
