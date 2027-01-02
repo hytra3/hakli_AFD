@@ -1102,6 +1102,18 @@ window.AFD.hasGrantProof = async (speakerId)=>{
        return !!(sn.exists() && ((sn.data()||{}).grant||{}).audioPath); }
   catch(e){ return null; }
 };
+// The code this account records ITSELF under (viaAgent false, never an erased one),
+// or null if it has none or can't be asked. Same choice as add.html's findSelfCard.
+window.AFD.ownSpeakerCode = async ()=>{
+  if(!CONFIGURED || !currentUser) return null;
+  try{
+    const sn = await getDocs(query(collection(db,"afd_speakers"),
+      where("stewardUid","==",currentUser.uid), where("viaAgent","==",false), limit(20)));
+    const cards = sn.docs.map(d=>({ id:d.id, ...(d.data()||{}) })).filter(c=>c.consent!=="deleted");
+    cards.sort((a,b)=> (b.consent==="public") - (a.consent==="public"));
+    return cards.length ? cards[0].id : null;
+  }catch(e){ return null; }
+};
 // Current bulk consent state of a speaker card (public | withdrawn | deleted),
 // for the roster's Withdraw/Restore toggle. Kept fresh by withdrawSpeaker.
 window.AFD.speakerState = async (speakerId)=>{
@@ -1328,10 +1340,46 @@ console.log("[AFD] recorder build", BUILD, "·", location.href);
    mic is already checked, so Step 2 is skipped. Every recording after the switch
    carries the new speakerId (read live from the form at keep time). */
 let switchingSpeaker=false;
-function nextSpeakerCode(cur){
-  const m=/^(.*?)(\d+)$/.exec(cur||"");
-  if(m){ return m[1]+String(+m[2]+1).padStart(m[2].length,"0"); }
-  return "spk_02";
+/* A code nobody has: counting up from the one in the form (_01 → _02) could land on
+   someone this account recorded earlier, and THEIR spoken consent would then cover
+   the new person without anyone asking. settleSpeakerCode adds the account prefix
+   to a code made before sign-in. */
+function freshSpeakerCode(){
+  const u=(window.AFD && window.AFD.user && window.AFD.user());
+  return "spk_"+(u ? u.uid.slice(0,6)+"_" : "")+Date.now().toString(36);
+}
+/* A new person in the form: their own code, cleared details, default permissions
+   (listening on, archive + ML opt-in, 10-14). The phone's owner is put aside first,
+   so unticking "someone else" brings them back as they were. */
+const SPK_CHECKS=["cArchive","cML","cPlay","cOrigin"];
+let ownSelf=null;
+function rememberSelf(){
+  ownSelf={ code:$("spkId").value, form:AFDSpeakerForm.read(), checks:SPK_CHECKS.map(id=>!!($(id)&&$(id).checked)) };
+}
+function clearGrantNote(){ const n=$("grantNote"); if(n){ n.textContent=""; n.classList.remove("warn"); } }
+function startNewSpeaker(){
+  $("spkId").value = freshSpeakerCode();
+  AFDSpeakerForm.clearPerSpeaker();   // the perSpeaker fields (afd-instance.js); town + tribe are kept
+  SPK_CHECKS.forEach(id=>{ const c=$(id); if(c) c.checked = id==="cPlay"; });
+  clearGrantNote();
+}
+/* "I'm recording someone else" ticked or unticked. Consent is filed per speaker code,
+   so the code has to change with the person: an elder kept under the phone owner's
+   code was uploaded on the OWNER's consent, and never asked (found 2027-01-02). */
+function agentToggled(){
+  if($("agentMode").checked){ rememberSelf(); startNewSpeaker(); return; }
+  if(ownSelf){
+    $("spkId").value=ownSelf.code; AFDSpeakerForm.write(ownSelf.form);
+    SPK_CHECKS.forEach((id,i)=>{ const c=$(id); if(c) c.checked=ownSelf.checks[i]; });
+    ownSelf=null; clearGrantNote(); ensureSpeakerCode(); return;
+  }
+  // The page opened on someone else's voice (restored): a new code now, so nothing
+  // can be kept under theirs, then this account's own one if it has a card.
+  startNewSpeaker();
+  const mine=$("spkId").value;
+  if(window.AFD && window.AFD.ownSpeakerCode) window.AFD.ownSpeakerCode().then(code=>{
+    if(code && $("spkId").value===mine){ $("spkId").value=code; renderRoster(); }
+  });
 }
 
 /* ---- friendly speaker-code default + context-aware labelling -------------
@@ -1355,7 +1403,8 @@ function ensureSpeakerCode(){
 // account changes on a shared device. Resets the code box and the per-speaker
 // "About" fields; consent is re-asked at the keep gate anyway.
 function resetSpeakerForNewAccount(){
-  spkTouched=false; hasSavedSpeaker=false; savedSpeakerOwner=null;
+  spkTouched=false; hasSavedSpeaker=false; savedSpeakerOwner=null; ownSelf=null;
+  if($("agentMode")) $("agentMode").checked=false;
   const el=$("spkId"); if(el) el.value=defaultSpeakerCode();
   try{ AFDSpeakerForm.write({}); }catch(_){}
   try{ renderRoster(); }catch(_){}
@@ -1374,7 +1423,7 @@ function reflectAgent(){
   if(a) a.innerHTML = biHTML("who.note");
   renderRoster();
 }
-(function(){ const a=$("agentMode"); if(a) a.addEventListener("change", reflectAgent); reflectAgent(); })();
+(function(){ const a=$("agentMode"); if(a) a.addEventListener("change", ()=>{ agentToggled(); reflectAgent(); }); reflectAgent(); })();
 
 /* ---- "How you appear": the steward's own public profile ------------------
    Obscure (default) / Known. Writes afd_stewards/{uid} via the module bridge;
@@ -1430,13 +1479,11 @@ function showProfileCard(){
 
 $("switchSpeaker").onclick=()=>{
   AFDCore.track("rec", "switch");
-  // fresh person: new code, cleared details, cleared per-speaker permission
-  $("spkId").value = nextSpeakerCode($("spkId").value);
-  AFDSpeakerForm.clearPerSpeaker();   // the perSpeaker fields (afd-instance.js); town + tribe are kept
-  // a new person starts from the defaults: listening on, archive + ML opt-in (10-14)
-  ["cArchive","cML","cOrigin"].forEach(id=>{ const c=$(id); if(c) c.checked=false; });
-  { const n=$("grantNote"); if(n){ n.textContent=""; n.classList.remove("warn"); } }
-  if($("cPlay")) $("cPlay").checked=true;
+  // Someone else is taking the phone, so it says so. If it's the phone's owner
+  // coming back, unticking the box returns them to their own code.
+  const a=$("agentMode");
+  if(a && !a.checked){ rememberSelf(); a.checked=true; }
+  startNewSpeaker(); reflectAgent();
   switchingSpeaker=true;
   $("toMic").innerHTML=biHTML("speaker.recordfor");
   show("setup");
@@ -3530,6 +3577,9 @@ const restored = (async function restore(){
       const curUser = (window.AFD && window.AFD.user && window.AFD.user()) || null;   // currentUser is module-scoped; read it through AFD here
       if(!savedSpeakerOwner || !curUser || savedSpeakerOwner===curUser.uid){
         hasSavedSpeaker=true;
+        // still someone else's voice after a reload: the box has to say so, or the
+        // phone's owner would record on under that person's code
+        if($("agentMode")) $("agentMode").checked=!!spk.viaAgent;
         $("spkId").value=spk.speakerId||"spk_01";
         AFDSpeakerForm.write(spk);
         if(spk.consent){
@@ -3541,7 +3591,7 @@ const restored = (async function restore(){
         }
       }
     }
-    reflectAgent();                    // saved viaAgent doesn't drive the form yet, but keep labels honest
+    reflectAgent();
     ensureSpeakerCode();               // covers the case where auth resolved before this restore ran
     if(saved.length){
       const n=saved.filter(s=>!s.skipped).length;

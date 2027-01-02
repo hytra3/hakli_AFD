@@ -98,5 +98,41 @@ await scenario("a speaker with spoken consent already on file keeps straight thr
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 
+// 5. A relative who already records their OWN voice ticks "someone else": the elder is
+//    a new speaker, so the elder is asked; the relative's own yes never covers them.
+await scenario("recording an elder on a phone whose owner already consented asks the elder", async ()=>{
+  const own = "spk_uTest1_01";
+  const { page, state } = await newPage(browser, srv.url, { user:USER, init:AUTO, fs:Object.assign({}, FS, {
+    ["afd_speakers/"+own]: { stewardUid:"uTest1", consent:"public", viaAgent:false, grant:{ audioPath:"afd_consents/uTest1/g.webm" } } }) });
+  await page.goto(srv.url + "/recorder.html#ent_camel"); await page.waitForTimeout(1400);
+  const code = ()=> page.evaluate(()=> document.getElementById("spkId").value);
+  const before = await code();
+  await page.check("#agentMode"); await page.waitForTimeout(300);
+  const elder = await code();
+  ok("the elder gets a speaker code of their own", before === own && elder !== own && elder.startsWith("spk_uTest1_"), JSON.stringify([before, elder]));
+  await page.uncheck("#agentMode"); await page.waitForTimeout(300);
+  ok("unticking goes back to your own", (await code()) === own, await code());
+  await page.check("#agentMode"); await page.waitForTimeout(300);
+  await toRecorder(page);
+  await record(page);
+  await page.click("#keepBtn"); await page.waitForTimeout(700);
+  const g = await gateState(page);
+  ok("Keep asks for the elder's permission, and nothing is uploaded first", g.open && g.agent && g.keepDisabled && (await uploadedRecs(page))===0, JSON.stringify(g));
+  // the elder says yes, the word is kept, and the page is opened again another day
+  await page.evaluate(()=>{ const spk=document.getElementById("spkId").value;
+    globalThis.__FS["afd_speakers/"+spk]={ stewardUid:"uTest1", consent:"public", viaAgent:true, grant:{ audioPath:"afd_consents/uTest1/e.webm" } };
+    return idbPut(META, speakerRecord()); });
+  await page.reload(); await page.waitForTimeout(1800);
+  const back = await page.evaluate(()=>({ code:document.getElementById("spkId").value, agent:document.getElementById("agentMode").checked }));
+  ok("opened again, the phone still says it is someone else's voice", back.agent && back.code !== own, JSON.stringify(back));
+  await page.evaluate(()=>{ document.getElementById("agentMode").click(); }); await page.waitForTimeout(500);
+  ok("…and unticking finds your own speaker code, not the elder's", (await code()) === own, await code());
+  // "Switch speaker" is another person too: a new code, and the box ticked
+  await page.evaluate(()=> document.getElementById("switchSpeaker").click()); await page.waitForTimeout(300);
+  const sw = await page.evaluate(()=>({ code:document.getElementById("spkId").value, agent:document.getElementById("agentMode").checked }));
+  ok("Switch speaker starts someone new, as someone else's voice", sw.agent && sw.code !== own && sw.code !== back.code, JSON.stringify(sw));
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
 await browser.close(); srv.close();
 finish();

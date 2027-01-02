@@ -1399,8 +1399,9 @@ is layer 1 only — *find it, hear it, add your voice* — in three scenes, ~35 
   over a result the back control takes the ⌨'s place.
 - The timeline now runs every step passed since the last frame, in order (a slow
   frame or a background tab used to skip a step and leave the screen half-set).
-- Still to build: segments for *record for someone else (spoken consent)* and *take
-  your voice back*; a typed-search beat in `?scene=find`; the helper kit.
+- Still to build: a typed-search beat in `?scene=find`. *(2027-01-02: "record for someone else"
+  is built, see "Record an elder" at the end, with the helper sheet. "Take your voice back" was
+  declined 2026-12-30.)*
 - **Result card redrawn (10-19):** the walkthrough's result is now the word's own card,
   as the dictionary draws it since the 10-14/10-16 card changes — picture, name, the big
   amber play, the word's voices as faces with "+ Add a recording" under them, then the
@@ -1803,3 +1804,20 @@ talking *about* the word — use, a story, another form — in **any language**.
   wording is about listening "in the app". The WhatsApp audio encoder went with it, and opening a card
   no longer downloads a voice just in case. The done screen's link opens on the take just made.
 - `send.voice.*` Arabic is a draft for review. No rules or index change.
+
+## Record an elder: how-to clip 7, and whose consent it is (2027-01-02)
+- **The clip** is `howto.html#elder` (`?scene=elder`), for a younger relative recording someone who may
+  not read. Their yes is shown twice on purpose: face to face before the phone is out ("if they say no,
+  don't record"), then aloud in the app before anything is kept. It ends with both listening together.
+  Captions `wt.elder.*`; spoken lines `howto.elder` and `howto.elder.yes` at the end of the how-to section.
+- **"Someone else's voice" now means a new speaker code.** Consent is filed per speaker code, and ticking
+  the box used to leave the code alone. On a phone whose owner had already consented, an elder's voice was
+  kept and uploaded on the *owner's* consent, with no question asked. Ticking now gives the new person a
+  code of their own, so the permission sheet always opens; unticking returns to the owner's code.
+- **"Switch speaker" ticks the box too**, and a reload on an elder's code keeps it ticked. Before, the
+  phone's owner could record on under the elder's code.
+- **New codes are never counted up** (`_01` → `_02`): that could land on someone recorded earlier, whose
+  consent would then cover the new person. `freshSpeakerCode()` uses the time instead.
+- The same elder recorded again after the box was unticked is asked again and gets a second code. That
+  is the safe side: the app can't know it is the same person.
+- The printed helper sheet lives in the project's files, not here. Arabic is a draft for review.
