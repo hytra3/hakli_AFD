@@ -965,7 +965,7 @@ function smChips(list){
          list.map(w => `<span class="sm-w">${escapeHtml(w)}</span>`).join("") + `</span>`;
 }
 // opts.bulk (afd-translate.js): the form stays open, Arabic then word by word in
-// plain sight, English folded; onSaved(rec) after a write, next() after Save.
+// plain sight, English folded; onSaved(rec) after a write, next(wrote) after Save.
 function meaningBlock(rec, opts){
   opts = opts || {};
   const m = CFG.mode();
@@ -1058,7 +1058,7 @@ function meaningBlock(rec, opts){
       rec.meaning = next;
       if(!opts.bulk){ paint(); return; }
       edit(false);                          // as saved, and no longer "unsaved"
-      opts.onSaved(rec); opts.next();
+      opts.onSaved(rec); opts.next(true);
     }catch(e){
       console.warn("[AFD] meaning", e);
       msg.innerHTML = AFDCore.tHTML("card.failed", m); btn.disabled = false;
