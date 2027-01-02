@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex" />
 <title>Hakli words — steward</title>
-<link rel="icon" href="favicon.svg?v=b1230c" type="image/svg+xml" />
+<link rel="icon" href="favicon.svg?v=b0102b" type="image/svg+xml" />
 <!--
   Steward review of contributed words (the ones people add from add.html).
   Not linked from the app — like prompts/admin.html, the steward opens it
@@ -41,7 +41,7 @@
                              the next time they open the dictionary
   None of it touches a voice's consent: withdrawal stays the speaker's own.
 -->
-<link rel="stylesheet" href="afd-tools.css?v=b1230c" />
+<link rel="stylesheet" href="afd-tools.css?v=b0102b" />
 <style>
   html[dir="rtl"] .gloss .ar{margin-left:0; margin-right:8px}
 
@@ -213,16 +213,16 @@
   </div>
 </div>
 
-<script src="afd-core.js?v=b1230c"></script>
-<script src="afd-instance.js?v=b1230c"></script>
-<script src="afd-tools.js?v=b1230c"></script>
+<script src="afd-core.js?v=b0102b"></script>
+<script src="afd-instance.js?v=b0102b"></script>
+<script src="afd-tools.js?v=b0102b"></script>
 <script>AFDTools.mountHead(document.getElementById("head"), "words"); AFDTools.mountSignin(document.getElementById("signin")); AFDTools.paint();</script>
 <script type="module">
-import { stewardPage, say, code } from "./afd-steward.js?v=b1230c";
+import { stewardPage, say, code } from "./afd-steward.js?v=b0102b";
 import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp, deleteField, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, deleteObject, getDownloadURL, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 // reports & notes to contributors (10-26)
-import { REASONS, reasonIcon, voiceNote, audioExt } from "./afd-flag.js?v=b1230c";
+import { REASONS, reasonIcon, voiceNote, audioExt } from "./afd-flag.js?v=b0102b";
 
 const $ = id => document.getElementById(id);
 const { app, auth, db } = stewardPage({ onReady: () => load() });   // sign-in, shared by the steward pages

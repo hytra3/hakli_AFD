@@ -5,8 +5,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Hakli voice prompts</title>
-<link rel="icon" href="../favicon.svg?v=b1230c" type="image/svg+xml" />
-<link rel="stylesheet" href="../afd-tools.css?v=b1230c" />
+<link rel="icon" href="../favicon.svg?v=b0102b" type="image/svg+xml" />
+<link rel="stylesheet" href="../afd-tools.css?v=b0102b" />
 <style>
   .wrap{max-width:520px;}
   /* Arabic first, English small beneath it, all through the page (12-30) */
@@ -203,12 +203,12 @@ document.getElementById("goBack").onclick = () => {
   if(same && history.length > 1) history.back(); else location.href = "../index.html";
 };
 </script>
-<script src="../afd-core.js?v=b1230c"></script>
-<script src="../afd-instance.js?v=b1230c"></script>
-<script src="../afd-prompts.js?v=b1230c"></script>
+<script src="../afd-core.js?v=b0102b"></script>
+<script src="../afd-instance.js?v=b0102b"></script>
+<script src="../afd-prompts.js?v=b0102b"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { startAppCheck } from "../afd-appcheck.js?v=b1230c";
+import { startAppCheck } from "../afd-appcheck.js?v=b0102b";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, collection, getDocs, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
