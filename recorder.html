@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="google" content="notranslate">
 <title>Hakli Word Recorder</title>
-<link rel="icon" href="favicon.svg?v=b0102e" type="image/svg+xml">
-<link rel="icon" href="favicon.ico?v=b0102e" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=b0102e">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=b0102e">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=b0102e">
-<link rel="manifest" href="manifest.webmanifest?v=b0102e">
+<link rel="icon" href="favicon.svg?v=b0102f" type="image/svg+xml">
+<link rel="icon" href="favicon.ico?v=b0102f" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=b0102f">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=b0102f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=b0102f">
+<link rel="manifest" href="manifest.webmanifest?v=b0102f">
 <meta name="theme-color" content="#17241F">
-<script src="afd-core.js?v=b0102e"></script>
-<script src="afd-words.js?v=b0102e"></script>
-<script src="afd-instance.js?v=b0102e"></script>
-<link rel="stylesheet" href="afd-card.css?v=b0102e">
+<script src="afd-core.js?v=b0102f"></script>
+<script src="afd-words.js?v=b0102f"></script>
+<script src="afd-instance.js?v=b0102f"></script>
+<link rel="stylesheet" href="afd-card.css?v=b0102f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -876,7 +876,7 @@ input:focus,select:focus{outline:2px solid var(--frank);outline-offset:1px;borde
    "Your apps" -> Web app -> Config
 ================================================================*/
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { startAppCheck } from "./afd-appcheck.js?v=b0102e";
+import { startAppCheck } from "./afd-appcheck.js?v=b0102f";
 import { getAuth, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp,
@@ -884,9 +884,9 @@ import { getFirestore, doc, getDoc, setDoc, serverTimestamp,
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject, getMetadata }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-import { initCard, entryCard, withdrawSpeaker } from "./afd-card.js?v=b0102e";
-import { uploadClip as sharedUploadClip } from "./afd-upload.js?v=b0102e";
-import { mountSignIn, finishEmailLink } from "./afd-signin.js?v=b0102e";
+import { initCard, entryCard, withdrawSpeaker } from "./afd-card.js?v=b0102f";
+import { uploadClip as sharedUploadClip } from "./afd-upload.js?v=b0102f";
+import { mountSignIn, finishEmailLink } from "./afd-signin.js?v=b0102f";
 
 const firebaseConfig = window.AFDInstance.firebase;   // afd-instance.js
 
@@ -1171,6 +1171,9 @@ window.AFD.getEntry = async (entryId)=>{
 // yet. Re-run it now that getEntry is available; it's idempotent (an already-added
 // synthetic word is found by findIndex and not re-added).
 try{ if(window.__applyDeepLink) window.__applyDeepLink(); }catch(e){ console.warn("[AFD] re-applyDeepLink", e); }
+// Same for the first screen's spoken question: it was asked for before promptUrl
+// existed, so it would never have spoken or shown its 🔈 (found 2027-01-02).
+try{ if(window.currentStep && window.currentStep()==="setup") window.sayScreen("rec.who", document.getElementById("whoSay")); }catch(e){ console.warn("[AFD] rec.who", e); }
 let _cardSeq = 0;
 window.AFD.renderCard = async (entryId, mount)=>{
   if(!mount) return null;
@@ -1329,7 +1332,7 @@ window.__afdWhenNotRecording = ()=> recording ? new Promise(r=>notRecordingWaite
 let idx=0, kept=[], lastBlob=null, lastQC=null;
 let rafId=null, liveBars=[];
 
-const BUILD="b0102e";   // bump every publish; shown in the header + console
+const BUILD="b0102f";   // bump every publish; shown in the header + console
 try{ document.querySelector(".brand small").textContent = "Audio First Dictionary · " + BUILD; }catch(_){}
 try{ AFDCore.renderFooter("buildStamp"); }catch(_){}
 console.log("[AFD] recorder build", BUILD, "·", location.href);
@@ -2404,7 +2407,7 @@ if(dispSkin){
     if($("recorder").classList.contains("hidden")) paintStepHeader(); else renderPrompt();
   });
   updateDispSkin();
-  AFDCore.attachQuietToggle(dispSkin);   // long-press = quiet mode (mute bubble on the circle)
+  AFDCore.attachQuietToggle(dispSkin);   // long-press = quiet (fewer spoken prompts; bubble on the circle)
 }
 paintChrome();
 paintStepHeader();
@@ -3458,7 +3461,8 @@ async function adoptAnonTakes(uid){
 
 // Spoken prompt for a screen (non-readers): shows the 🔈 once the Hakli clip is
 // recorded (tapping plays in any view), and auto-plays it on arrival in the sound
-// view only. Text until the clip exists. Keys live in afd-prompts.js (rec.*).
+// view only — quiet or not, since these screens ask for a decision ({ hint:true }
+// marks one that doesn't). Text until the clip exists. Keys live in afd-prompts.js (rec.*).
 async function sayScreen(key, btn, opt){
   if(!btn) return;
   const getUrl = (window.AFD && window.AFD.promptUrl) || (()=>Promise.resolve(null));
@@ -3467,7 +3471,8 @@ async function sayScreen(key, btn, opt){
   if(!url){ btn.hidden = true; return; }
   btn.hidden = false;
   btn.onclick = ()=>{ try{ AFDCore.playUI(url, "asked"); }catch(_){} };     // tapped → plays in any view
-  try{ AFDCore.playUI(url, "narration"); }catch(_){}                         // auto-plays only in the sound view
+  if(!btn.getClientRects().length) return;                                   // that screen was left while the clip loaded
+  try{ AFDCore.playUI(url, (opt && opt.hint) ? "narration" : "question"); }catch(_){}   // auto-plays only in the sound view
 }
 sayScreen("rec.who", $("whoSay"));   // the who-is-speaking card is the default screen
 
@@ -3518,7 +3523,7 @@ let finishShown=false;
 function openFinishStep(){
   $("fsTitle").innerHTML=biHTML("fs.title"); $("fsAsk").innerHTML=biHTML("fs.ask"); $("fsLater").innerHTML=biHTML("fs.later");
   $("finishStep").classList.add("open");
-  sayScreen("rec.finish", $("fsSay"));
+  sayScreen("rec.finish", $("fsSay"), { hint:true });      // skippable, so quiet holds it back
 }
 function closeFinishStep(){ $("finishStep").classList.remove("open"); }
 $("fsLater").onclick=closeFinishStep;

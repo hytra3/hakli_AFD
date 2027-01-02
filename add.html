@@ -18,14 +18,14 @@
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://hakli.app/og-hakli-v2.png">
-<link rel="icon" href="favicon.svg?v=b0102e" type="image/svg+xml">
-<link rel="icon" href="favicon.ico?v=b0102e" sizes="any">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=b0102e">
-<link rel="manifest" href="manifest.webmanifest?v=b0102e">
+<link rel="icon" href="favicon.svg?v=b0102f" type="image/svg+xml">
+<link rel="icon" href="favicon.ico?v=b0102f" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=b0102f">
+<link rel="manifest" href="manifest.webmanifest?v=b0102f">
 <meta name="theme-color" content="#17241F">
-<script src="afd-core.js?v=b0102e"></script>
-<script src="afd-words.js?v=b0102e"></script>
-<script src="afd-instance.js?v=b0102e"></script>
+<script src="afd-core.js?v=b0102f"></script>
+<script src="afd-words.js?v=b0102f"></script>
+<script src="afd-instance.js?v=b0102f"></script>
 <style>/* Same khareef tokens as index.html, so this reads as the same app. */
   :root{
     --fog:#EAF0EE; --cloud:#FFFFFF; --mountain:#1F3A34; --mist:#8CA39B; --mist-2:#C4D2CC;
@@ -382,10 +382,10 @@ import { getFirestore, doc, getDoc, setDoc, serverTimestamp,
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getMetadata, getDownloadURL }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-import { uploadClip, instanceLang } from "./afd-upload.js?v=b0102e";
-import { startAppCheck, appCheckHeaders } from "./afd-appcheck.js?v=b0102e";
-import { initCard, withdrawSpeaker, shareEntry, voiceFace, listPlayable } from "./afd-card.js?v=b0102e";
-import { mountSignIn, finishEmailLink, signInSheet } from "./afd-signin.js?v=b0102e";
+import { uploadClip, instanceLang } from "./afd-upload.js?v=b0102f";
+import { startAppCheck, appCheckHeaders } from "./afd-appcheck.js?v=b0102f";
+import { initCard, withdrawSpeaker, shareEntry, voiceFace, listPlayable } from "./afd-card.js?v=b0102f";
+import { mountSignIn, finishEmailLink, signInSheet } from "./afd-signin.js?v=b0102f";
 
 const firebaseConfig = window.AFDInstance.firebase;   // afd-instance.js
 const app   = initializeApp(firebaseConfig);
@@ -433,7 +433,7 @@ $("skin").addEventListener("click", ()=>{
   C.setDisplayMode(MODE); applyMode();
   try{ paintAuth(); }catch(_){}               // the one plain-text label
 });
-C.attachQuietToggle($("skin"));               // long-press = quiet, as on the dictionary
+C.attachQuietToggle($("skin"));               // long-press = fewer spoken prompts, as on the dictionary
 
 /* ---------------- strings ---------------- */
 function fill(t, vars){ let o=String(t); for(const k in (vars||{})) o=o.split("{"+k+"}").join(vars[k]); return o; }
@@ -496,7 +496,8 @@ async function clearDraft(){ try{ await idbDo("readwrite", s=>s.delete("current"
    add.share / add.done — listed in prompts/index.html), and its 🔈 replays it.
    Nothing plays, and no 🔈 shows, until that prompt has been recorded, so the
    page works as text in the meantime. Arriving at a step is NARRATION, which
-   quiet mode holds back; a tapped 🔈 or tile label was ASKED for, and plays. */
+   quiet mode holds back — except sharing, which asks for a decision and always
+   speaks in the sound view; a tapped 🔈 or tile label was ASKED for, and plays. */
 const STEP_PROMPT = { say:"add.say", show:"add.show", share:"add.share", done:"add.done" };
 let _promptPaths = null;
 function promptPaths(){
@@ -519,7 +520,7 @@ async function speakStep(which){
   const url = await promptUrl(key);
   const btn = document.querySelector("#"+which+" .hear");
   if(btn){ btn.hidden = !url; btn.onclick = ()=> url && C.playUI(url, "asked"); }
-  if(url && !$(which).hidden) C.playUI(url, "narration");
+  if(url && !$(which).hidden) C.playUI(url, which==="share" ? "question" : "narration");
 }
 // A tile's spoken label, for people who don't read — only in the wordless tier,
 // where the label text isn't the point. Readers just get the tile.
