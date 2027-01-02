@@ -18,7 +18,7 @@
    ============================================================================ */
 import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-import { meaningBlock } from "./afd-card.js?v=b0102i";
+import { meaningBlock } from "./afd-card.js?v=b0102j";
 
 const Tl = window.AFDTools, H = (k, v) => Tl.html(k, v), T = (k, v) => Tl.text(k, v), esc = window.AFDCore.escHtml;
 const has = r => !!(r.meaning && (r.meaning.ar || r.meaning.en));

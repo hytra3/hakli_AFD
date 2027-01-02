@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex" />
 <title>Hakli — translate sentences</title>
-<link rel="icon" href="favicon.svg?v=b0102i" type="image/svg+xml" />
+<link rel="icon" href="favicon.svg?v=b0102j" type="image/svg+xml" />
 <!--
   For a helper who knows Hakli and Arabic: every public sentence in one list, to
   write what it means (afd-translate.js). NOT a steward page. Anyone with an
@@ -14,8 +14,8 @@
   everybody, so a translator never needs the steward's tools. Not linked from the
   app; the steward page's Translate tab gives the address to send.
 -->
-<link rel="stylesheet" href="afd-card.css?v=b0102i" />
-<link rel="stylesheet" href="afd-tools.css?v=b0102i" />
+<link rel="stylesheet" href="afd-card.css?v=b0102j" />
+<link rel="stylesheet" href="afd-tools.css?v=b0102j" />
 </head>
 <body>
 <div class="wrap">
@@ -33,19 +33,19 @@
   <div id="list"></div>
 </div>
 
-<script src="afd-core.js?v=b0102i"></script>
-<script src="afd-instance.js?v=b0102i"></script>
-<script src="afd-tools.js?v=b0102i"></script>
+<script src="afd-core.js?v=b0102j"></script>
+<script src="afd-instance.js?v=b0102j"></script>
+<script src="afd-tools.js?v=b0102j"></script>
 <script>AFDTools.mountSwitch(document.getElementById("lang")); AFDTools.paint();</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-import { startAppCheck } from "./afd-appcheck.js?v=b0102i";
-import { mountSignIn, finishEmailLink } from "./afd-signin.js?v=b0102i";
-import { initCard } from "./afd-card.js?v=b0102i";
-import { mountTranslate } from "./afd-translate.js?v=b0102i";
+import { startAppCheck } from "./afd-appcheck.js?v=b0102j";
+import { mountSignIn, finishEmailLink } from "./afd-signin.js?v=b0102j";
+import { initCard } from "./afd-card.js?v=b0102j";
+import { mountTranslate } from "./afd-translate.js?v=b0102j";
 
 const $ = id => document.getElementById(id);
 const app = initializeApp(window.AFDInstance.firebase);
