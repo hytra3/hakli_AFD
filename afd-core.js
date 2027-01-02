@@ -1441,6 +1441,7 @@ window.AFDCore = (function(){
   const BOY = '<g transform="translate(6 11) scale(.75)"><path d="M17 17c0-6 14-6 14 0z"/><path d="M17 17c0 8 14 8 14 0"/><path d="M9 43c0-10 6-15 15-15s15 5 15 15"/></g>';
   const CANE = '<path d="M43 27v16M43 27c0-2.5-3-2.5-3 0"/>';
   const GIRL = '<g transform="translate(6 11) scale(.75)">' + WOMAN + '</g>';
+  const swatch = (c)=> '<rect x="8" y="8" width="32" height="32" rx="7" fill="' + c + '"/>';
   const PIC_DRAWINGS = {
     "☀": '<circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="11" stroke-dasharray="2 3.2"/><path d="M24 5v4M24 39v4M5 24h4M39 24h4M10.6 10.6l2.8 2.8M34.6 34.6l2.8 2.8M37.4 10.6l-2.8 2.8M13.4 34.6l-2.8 2.8"/>',
     "🌕": '<path d="M29 8a16 16 0 1 0 12 25A13 13 0 0 1 29 8z"/><path d="M36 13l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" opacity=".7"/>',
@@ -1461,7 +1462,61 @@ window.AFDCore = (function(){
     "👩": WOMAN, "🧕": WOMAN,
     "👦": BOY, "🧒": BOY,
     "👧": GIRL,
-    "👴": MAN + CANE, "👵": WOMAN + CANE
+    "👴": MAN + CANE, "👵": WOMAN + CANE,
+    // 2 Jan 2027: the rest of the words on live cards
+    "🏜": '<path d="M3 30c7-1 12-9 20-12 5 3 7 9 22 10"/><path d="M23 18c-6 5 3 7-3 12-4 3-10 5-17 6"/><path d="M3 40c12 0 18-7 27-7 6 0 9 3 15 4"/><path d="M29 26c3 1 6 2 9 2M8 31c3-1 5-2 7-4M22 38c4-2 8-2 12 0M28 41c4-1 8-1 12 0" opacity=".55"/><circle cx="37" cy="12" r="3.5" opacity=".7"/>',
+    "☁": '<path d="M13 37a7 7 0 0 1 0-14 10.5 10.5 0 0 1 20-2A8 8 0 0 1 35 37z"/><path d="M19 28a5 5 0 0 1 5-4" opacity=".55"/><path d="M24 12a6 6 0 0 1 11-1 5.5 5.5 0 0 1 6 9" opacity=".7"/>',
+    "🪨": '<path d="M4 40l3-11 8-5 9 4 4 12z"/><path d="M24 28l6-5 9 3 5 14H28"/><path d="M15 24l4-10 9-3 6 5 1 8"/><path d="M15 24l2 8 7-4M17 32l-3 8M30 23l3 9-2 8M19 14l6 5 9-3M25 19l-1 9" opacity=".5"/>',
+    "💨": '<path d="M15 43h18l-2.5-5h-13zM17.5 38L13 29h22l-4.5 9"/><path d="M18 33.5h12" opacity=".55"/><path d="M24 25c-9-6 7-9 0-16-1.5-1.5-1.5-3 0-5"/><path d="M16 25c-8-5 2-8-3-13-2-2-1-4 1-5M32 25c8-5-2-8 3-13 2-2 1-4-1-5" opacity=".7"/>',
+    "🐂": '<path d="M11 39C8 22 17 9 39 7 27 13 23 24 25 39c-4 3-10 3-14 0z"/><path d="M10.6 32c4 3 10 3 14 0M11.5 25.5c4 3.5 9 4 14 1.5M14.5 19c3 3.5 7 5 12 3M19.5 13.5c2 3 5 4.5 9 4" opacity=".6"/>',
+    "🦴": '<g transform="rotate(-45 24 24)"><path d="M12 21h24a5 5 0 1 1 6 3 5 5 0 1 1-6 3H12a5 5 0 1 1-6-3 5 5 0 1 1 6-3z"/><path d="M16 24h11" opacity=".5"/></g>',
+    "🌳": '<path d="M21 42c1-5 1-9 0-13M27 42c-1-4-1-8 1-13M21 30c-2-2-4-3-6-4M28 29c2-1 4-2 6-4M24 33v-7"/><path d="M5 22c0-4 3-5 6-5 1-5 7-8 13-8s12 3 13 8c3 0 6 1 6 5-3 4-8 4-11 2-4 2-12 2-16 0-3 2-8 2-11-2z"/><path d="M15 17c2-2 4-3 6-3M28 18c2-1 4-1 5 0" opacity=".55"/><path d="M12 42h24" opacity=".55"/>',
+    "🌽": '<path d="M17 24c-1-9 2-18 7-18s8 9 7 18"/><path d="M24 42c-10-3-14-12-12-22 6 4 11 11 12 22zM24 42c10-3 14-12 12-22-6 4-11 11-12 22z"/><path d="M18 14h12M17 19h14M17.5 24h13M21 8v19M27 8v19" opacity=".55"/><path d="M24 42v3"/>',
+    "🫘": '<path d="M4 12c3 18 18 29 39 26-2-3-6-4-9-7C26 29 15 24 4 12z"/><path d="M4 12c6 2 10 4 15 8 6 4 10 7 15 11" /><circle cx="14" cy="23.5" r="1.8" fill="currentColor"/><circle cx="20" cy="28.5" r="1.8" fill="currentColor"/><circle cx="27" cy="32.5" r="1.8" fill="currentColor"/><path d="M27 12c2-5 9-6 12-3s2 9-2 10c-3 .7-3-2-5-2.5s-6-.5-5-4.5z"/><path d="M33 13.5c1-1.5 2.5-1.5 3.5-.5" opacity=".7"/>',
+    "🌾": '<path d="M24 29C21 21 16 14 10 9M24 29C22 20 20 13 17 6M24 29V5M24 29c2-9 4-16 7-23M24 29c3-8 8-15 14-20"/><path d="M24 31c-2 5-5 9-8 12M24 31c-1 5-2 9-3 12M24 31c1 5 2 9 3 12M24 31c2 5 5 9 8 12"/><path d="M19 28c3 2 7 2 10 0M19 32c3 2 7 2 10 0M19 28v4M29 28v4"/><path d="M10 9l0 4M10 9l4 0M17 6l-1 4M17 6l3 3M24 5l-2 4M24 5l2 4M31 6l-3 3M31 6l1 4M38 9h-4M38 9v4" opacity=".6"/>',
+    "🥛": '<path d="M14 8h20l-3 33H17z"/><path d="M14.9 17c3-2 6 2 9.1 0s6-2 9.1 0L31 41H17z" fill="currentColor" fill-opacity=".8" stroke="none"/><path d="M12 44h24" opacity=".55"/>',
+    "🥚": '<path d="M24 11c5 0 8 8 8 13a8 8 0 0 1-16 0c0-5 3-13 8-13z"/><path d="M16.5 27A7 7 0 0 1 8 22c0-4 3-9 7-9 1.5 0 2.5.6 3.5 1.6M31.5 27A7 7 0 0 0 40 22c0-4-3-9-7-9-1.5 0-2.5.6-3.5 1.6"/><path d="M5 30c3 8 10 11 19 11s16-3 19-11"/><path d="M5 30c6 4 12 5 19 5s13-1 19-5M12 37l6-3M22 40l7-5M32 39l6-5" opacity=".6"/>',
+    "🛏": '<path d="M8 13c9 3 23 3 32 0 2 0 3 1 2 3-2 5-2 11 0 16 1 2 0 3-2 3-9-3-23-3-32 0-2 0-3-1-2-3 2-5 2-11 0-16-1-2 0-3 2-3z"/><path d="M15 15v18M33 15v18" opacity=".6"/><path d="M24 18l5 6-5 6-5-6z" opacity=".6"/><path d="M6 13l-3-3M42 13l3-3M6 35l-3 3M42 35l3 3"/>',
+    "🪞": '<ellipse cx="24" cy="18" rx="12" ry="13"/><ellipse cx="24" cy="18" rx="8.5" ry="9.5" opacity=".6"/><path d="M22 31l-1 10c0 3 6 3 6 0l-1-10"/><path d="M20 19l5-6M22 23l6-7" opacity=".7"/>',
+    "🥋": '<path d="M29 18H6c-2 0-3 1-3 3v6c0 2 1 3 3 3h23"/><rect x="26" y="14" width="13" height="20" rx="3"/><path d="M39 18h3l3 6-3 6h-3M26 24h9"/><path d="M8 24h.1M13.5 24h.1M19 24h.1" stroke-width="2.6"/><path d="M6 21h20M6 27h20" opacity=".4"/>',
+    "📖": '<path d="M24 14c-5-4-12-5-19-4v26c7-1 14 0 19 4 5-4 12-5 19-4V10c-7-1-14 0-19 4zM24 14v26"/><path d="M10 17c3 0 6 .5 9 2M10 23c3 0 6 .5 9 2M10 29c3 0 6 .5 9 2M38 17c-3 0-6 .5-9 2M38 23c-3 0-6 .5-9 2M38 29c-3 0-6 .5-9 2" opacity=".55"/>',
+    "📷": '<rect x="6" y="8" width="36" height="32" rx="2"/><path d="M10 12h28v21H10z" opacity=".7"/><path d="M10 30l8-10 5 6 5-8 10 13"/><circle cx="32.5" cy="17" r="2"/>',
+    "💊": '<g transform="rotate(-40 20 20)"><rect x="6" y="13.5" width="28" height="13" rx="6.5"/><path d="M20 13.5h7.5a6.5 6.5 0 0 1 0 13H20z" fill="currentColor" fill-opacity=".35"/></g><circle cx="33" cy="34" r="7"/><path d="M28.5 37l9-6" opacity=".7"/>',
+    "🏫": '<path d="M5 41V24h38v17M15 24v-8h18v8M15 41V24M33 24v17"/><path d="M24 16V5M24 5h8l-2 2.5 2 2.5h-8"/><path d="M21 41v-8h6v8M9 29h2v4H9zM37 29h2v4h-2zM19 20h2M27 20h2M19 28h2M27 28h2"/><path d="M3 41h42" opacity=".55"/>',
+    "🌊": '<path d="M4 30c7 0 9-17 21-17 7 0 11 5 10 9-1 3-6 3-6 0-5 2-4 8 2 8h13"/><path d="M12 25c3-4 6-7 11-8" opacity=".55"/><path d="M4 36c4-2 8-2 12 0s8 2 12 0 8-2 16 0M4 42c4-2 8-2 12 0s8 2 12 0 8-2 16 0" opacity=".6"/>',
+    "🌗": '<circle cx="24" cy="24" r="16"/><path d="M24 8a16 16 0 0 0 0 32z" fill="currentColor" fill-opacity=".85"/><path d="M31 18h.1M34 26h.1M29 31h.1" opacity=".6"/>',
+    // things Dhofar keeps meeting, offered in the picker
+    "🌫": '<path d="M5 25l10-14 6 7 7-11 15 18"/><path d="M4 30h22M31 30h13M9 36h9M23 36h19M5 42h27M37 42h6" opacity=".75"/>',
+    "🔥": '<path d="M24 5c2 7 11 11 11 20 0 6-5 9-11 9s-11-3-11-9c0-5 3-7 4-11 2 1 3 3 3 5 3-3 5-8 4-14z"/><path d="M24 34c-4 0-5-3-5-5 0-3 3-4 5-8 2 4 5 5 5 8 0 2-1 5-5 5z" opacity=".7"/><path d="M8 42l32-5M8 37l32 5"/>',
+    "⭐": '<path d="M24 5l5.2 12.8L43 19l-10.5 9 3.3 13.5L24 34l-11.8 7.5L15.5 28 5 19l13.8-1.2z"/>',
+    "⛺": '<path d="M3 34L14 17l10-6 10 6 11 17"/><path d="M14 17c4 2 6 1 10-6 4 7 6 8 10 6M14 17v23M34 17v23M24 11v29"/><path d="M8 40h32" opacity=".55"/><path d="M17 26h4M17 31h4M27 26h4M27 31h4" opacity=".55"/><path d="M3 34v3M45 34v3"/>',
+    "🕌": '<path d="M6 42V27h26v15"/><path d="M10 27c0-8 5-10 9-14 4 4 9 6 9 14M19 13V9"/><path d="M35 42V16h7v26M34 16h9M36 16c0-4 2-5 2.5-8 .5 3 2.5 4 2.5 8M38.5 8V5"/><path d="M15 42v-7c0-2 2-3 4-5 2 2 4 3 4 5v7"/><path d="M35 23h7M9 32h2M27 32h2" opacity=".6"/><path d="M3 42h42" opacity=".55"/>',
+    "🏺": '<path d="M18 7h12M19.5 7c0 4 1 5-1 7C12 17 9 22 9 28c0 7 5 13 9 14h12c4-1 9-7 9-14 0-6-3-11-9.5-14-2-2-1-3-1-7"/><path d="M10 23h28M9.5 31h29" opacity=".6"/><path d="M12 27l3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 3" opacity=".6"/>',
+    "🪔": '<path d="M5 27h27c4 0 7-2 10-5 1 9-5 15-13 15H18C11 37 6 33 5 27z"/><path d="M5 27c5-3 20-3 27 0" opacity=".7"/><path d="M17 37l-2 5h17l-2-5"/><path d="M41 19c-4-3-1-6 0-10 3 4 4 7 0 10z"/>',
+    "🗡": '<path d="M17 5h14l-3 5 1 7H19l1-7z"/><path d="M14 17h20l-1 6H15z"/><path d="M16 23c0 9 1 19 14 20 6 .5 11-2 12-7-6 3-10-2-10-13"/><path d="M17 29h15.5M20 36l14-3" opacity=".6"/><path d="M24 7v7" opacity=".6"/>',
+    "🪵": '<circle cx="13" cy="34" r="6"/><circle cx="26" cy="34" r="6"/><circle cx="19.5" cy="23" r="6"/><path d="M19.5 17l14-7c5-1 8 5 5 9l-7 9.5M13 28l1-.5M30 29l10-8c4 0 6 5 3 9L30 38.5"/><path d="M13 34h.1M26 34h.1M19.5 23h.1" stroke-width="3"/><path d="M27 18l7-4" opacity=".55"/>',
+    "🍯": '<path d="M14 13h20v4c4 2 5 5 5 9v10c0 4-2 6-6 6H15c-4 0-6-2-6-6V26c0-4 1-7 5-9z"/><path d="M12 7h24v6H12z"/><path d="M24 23l5 3v6l-5 3-5-3v-6z"/><path d="M19 26l-5-2M29 26l5-2M24 35v4M19 32l-5 2M29 32l5 2" opacity=".55"/>',
+    "🫓": '<path d="M5 23c0-7 9-11 20-11s18 5 18 12-9 11-20 11S5 30 5 23z"/><path d="M13 21l3-1M21 17l4 .5M31 19l3 1M19 26l4 1M29 26l3-1M25 22h2M14 27l2 1" opacity=".65"/><path d="M8 32c4 5 10 7 17 7 8 0 14-3 17-8" opacity=".55"/>',
+    "🍚": '<path d="M5 25h38c0 9-6 15-13 16H18C11 40 5 34 5 25z"/><path d="M9 25c1-7 7-12 15-12s14 5 15 12"/><path d="M17 20l2-1M23 17l2 1M29 21l2-1M23 22h2" opacity=".7"/><path d="M8 31h32" opacity=".5"/>',
+    "🌿": '<path d="M24 43c0-12 1-22 8-35"/><path d="M25 32c-8 1-13-3-14-10 7 0 13 3 14 10zM26 25c7 1 12-2 14-8-7-1-13 2-14 8zM28 17c-6 0-9-4-9-10 6 1 9 4 9 10zM24 39c6 1 11-1 13-7-6-1-11 2-13 7z"/>',
+    // body parts
+    "✋": '<path d="M14 27V13.5a2.5 2.5 0 0 1 5 0V23M19 23V9a2.5 2.5 0 0 1 5 0v13M24 22V7.5a2.5 2.5 0 0 1 5 0V23M29 23V11.5a2.5 2.5 0 0 1 5 0V30c0 8-4 13-10.5 13-5 0-8-2-10.5-7L8 27.5c-1.5-3 2-5 4-2.5l2 3"/><path d="M19 34c2-4 6-6 10-6" opacity=".5"/>',
+    "👁": '<path d="M4 26c6-9 13-12 20-12s14 3 20 12c-6 7-13 10-20 10S10 33 4 26z"/><circle cx="24" cy="25" r="7"/><circle cx="24" cy="25" r="2.6" fill="currentColor"/><path d="M7 15C16 7 32 7 41 15" opacity=".7"/>',
+    "👃": '<path d="M27 4c0 11-5 17-12 25-3 4-1 9 5 8 2 5 8 6 12 2"/><path d="M29 28c6-1 9 5 6 10" opacity=".8"/><path d="M20 37c1-3 4-4 6.5-3" opacity=".6"/>',
+    "👂": '<path d="M14 21c0-9 5-14 11-14s11 5 11 12c0 8-7 10-8 16-1 5-4 7-7 7-4 0-6-3-6-6"/><path d="M19 21c0-5 3-9 6-9s6 3 6 7c0 5-6 6-7 11" opacity=".75"/><path d="M19 21c3-1 5 1 4 4" opacity=".75"/>',
+    "🦷": '<path d="M14 8c4-2 6 1.5 10 1.5S30 6 34 8c6 3 5 11 3 16-2 6-2 17-6 17-3.5 0-3-11-7-11s-3.5 11-7 11c-4 0-4-11-6-17-2-5-3-13 3-16z"/><path d="M14 14c1-2 2-2.5 4-2.5" opacity=".6"/>',
+    // colours: the one place a picture needs its own colour. The one-colour
+    // font draws these squares as hatching, so red and blue were just stripes.
+    "⬜": swatch("#F7F3EA"),
+    "⬛": swatch("#14110F"),
+    "🟥": swatch("#B3342C"),
+    "🟩": swatch("#4E9A51"),
+    "🟦": swatch("#2F6DB5"),
+    "🟨": swatch("#E9BE3A"),
+    "🟫": swatch("#7A4A2A"),
+    "🟧": swatch("#DB7C2C"),
+    "🟪": swatch("#7C4F9E"),
+    "🩶": swatch("#9A9A96")
   };
   // same picture, other emoji for it
   PIC_DRAWINGS["🌙"] = PIC_DRAWINGS["🌕"]; PIC_DRAWINGS["🏔"] = PIC_DRAWINGS["⛰"];
