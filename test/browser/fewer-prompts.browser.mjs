@@ -7,13 +7,14 @@ const srv = await serve(ROOT);
 const browser = await launch();
 const ME = { uid:"uFew1", isAnonymous:false, displayName:"Salim", email:"s@example.org", providerData:[{ providerId:"phone" }] };
 const KEYS = ["find_hint","add.say","add.show","add.share","add.done","add.dup","rec.who","rec.consent","rec.consent.agent","rec.finish"];
+const TRUTHS = ["consent.truth.world","consent.truth.permanent","consent.truth.revocable"];
 const FS = { "afd_entries/ent_water":{ gloss:"water", glossAr:"ماء", pic:"💧" }, "afd_entries/ent_camel":{ gloss:"camel", glossAr:"جمل", pic:"🐪" } };
 KEYS.forEach(k => FS["afd_ui_prompts/"+k] = { status:"recorded", storagePath:"afd_ui/"+k+".webm" });
 // Every clip resolves to a URL carrying its key, and Audio only notes what was played.
 const init = (quiet, view="sound")=> `(()=>{ try{ localStorage.setItem("afd_display_mode","${view}"); ${quiet===null ? "" : `localStorage.setItem("afd_quiet","${quiet?1:0}");`} }catch(_){}
   globalThis.__URLS = Object.fromEntries(${JSON.stringify(KEYS)}.map(k => ["afd_ui/"+k+".webm", "/clip/"+k]));
   globalThis.__said = []; const A = window.Audio;
-  window.Audio = function(u){ const a = new A(); if(/^\\/clip\\//.test(u||"")){ a.play = ()=>{ __said.push(u.slice(6)); return Promise.resolve(); }; } else if(u) a.src = u; return a; }; })()`;
+  window.Audio = function(u){ const a = new A(); if(/^\\/clip\\//.test(u||"")){ a.play = ()=>{ __said.push(u.slice(6)); setTimeout(()=>{ if(!a.__off) a.dispatchEvent(new Event("ended")); }, 60); return Promise.resolve(); }; a.pause = ()=>{ a.__off = true; }; } else if(u) a.src = u; return a; }; })()`;
 const said = (page)=> page.evaluate(()=> __said.slice());
 const press = async (page, sel, ms)=>{ const o = { pointerId:1, pointerType:"touch", isPrimary:true, bubbles:true };
   await page.dispatchEvent(sel, "pointerdown", o); await page.waitForTimeout(ms); await page.dispatchEvent(sel, "pointerup", o); };
@@ -61,6 +62,32 @@ await scenario(`recorder, fewer prompts, ${view} view${agent ? ", someone else's
     await page.evaluate(()=> openFinishStep()); await page.waitForTimeout(300);
     ok("the skippable sign-in step doesn't speak", same(await said(page), want), JSON.stringify(await said(page)));
   }
+  ok("no page errors", !state.errors.length, state.errors.join(" | "));
+});
+
+// The permission step: the three truths after the question, "hold and say yes" where the
+// hold button is. Today rec.consent isn't recorded, so the truths speak on their own.
+for(const [name, agent, have, want] of [
+  ["today (the question isn't recorded)", false, [], TRUTHS],
+  ["once R12.2 is recorded", false, ["rec.consent"], ["rec.consent", ...TRUTHS]],
+  ["once R12.3 is recorded, someone else's voice", true, ["rec.consent.agent"], ["rec.consent.agent", ...TRUTHS]],
+  ["one clip missing", false, ["-consent.truth.permanent"], ["consent.truth.world","consent.truth.revocable"]] ])
+await scenario("permission step speaks: " + name, async ()=>{
+  const keys = [...TRUTHS, "consent.give", ...have].filter(k => !have.includes("-"+k) && k[0]!=="-");
+  const fs = { "afd_entries/ent_camel":FS["afd_entries/ent_camel"] }; keys.forEach(k => fs["afd_ui_prompts/"+k] = { status:"recorded", storagePath:"afd_ui/"+k+".webm" });
+  const { page, state } = await newPage(browser, srv.url, { fs, user:ME, init:init(true).replace(JSON.stringify(KEYS), JSON.stringify(keys)) });
+  await page.goto(srv.url + "/recorder.html#ent_camel"); await page.waitForTimeout(1200);
+  await page.evaluate((agent)=>{ document.getElementById("agentMode").checked = agent; openConsentGate(); }, agent); await page.waitForTimeout(700);
+  ok(`gate: ${want.join(", ")}`, same(await said(page), want), JSON.stringify(await said(page)));
+  await page.evaluate(()=>{ __said.length = 0; }); await page.click("#cgSay"); await page.waitForTimeout(500);
+  ok("🔈 says them all again", same(await said(page), want), JSON.stringify(await said(page)));
+  await page.evaluate(()=>{ __said.length = 0; }); await page.click("#cgSay");
+  await page.click("#grantRecordBtn"); await page.waitForTimeout(600);
+  const s = await said(page);
+  ok("opening the hold-to-say-yes sheet stops them and says \"hold, and say yes\"", s.length===2 && s[1]==="consent.give", JSON.stringify(s));
+  await shot(page, "permission-hold");
+  await page.evaluate(()=>{ __said.length = 0; closeGrantProof(); }); await page.click("#cgSay"); await page.click("#cgDecline"); await page.waitForTimeout(400);
+  ok("leaving the permission screen stops it", (await said(page)).length===1, JSON.stringify(await said(page)));
   ok("no page errors", !state.errors.length, state.errors.join(" | "));
 });
 

@@ -400,7 +400,8 @@ input:focus,select:focus{outline:2px solid var(--frank);outline-offset:1px;borde
 #wdProof .wd-cancel{margin-top:12px}
 #wdProof .wd-status{font-size:13px;color:var(--ink-soft);margin-top:12px;min-height:1.2em}
 /* consent-grant overlay — its own rules so the withdrawal sheet above stays untouched */
-#grantProof{position:fixed;inset:0;z-index:60;display:none;
+/* above #consentGate, which opens it */
+#grantProof{position:fixed;inset:0;z-index:61;display:none;
   background:rgba(23,36,31,.55);backdrop-filter:blur(3px);
   align-items:center;justify-content:center;padding:20px}
 #grantProof.open{display:flex}
@@ -811,6 +812,7 @@ input:focus,select:focus{outline:2px solid var(--frank);outline-offset:1px;borde
   <div class="sheet">
     <h2 id="grantTitle">Record consent</h2>
     <p class="ask" id="grantAsk"></p>
+    <div class="say-wrap"><button class="say-btn" id="grantSay" type="button" hidden aria-label="استمع">🔈</button></div>
     <button class="wd-rec" id="grantRecBtn"></button>
     <div class="wd-review">
       <audio id="grantPlayer" preload="auto"></audio>
@@ -1679,12 +1681,14 @@ async function openGrantProof(uid, spk){
   gr.el.classList.remove("reviewing"); $("grantStatus").textContent="";
   grText();
   gr.el.classList.add("open");
+  sayScreen("consent.give", $("grantSay"));       // "Hold, and say yes in your own voice"
   try{
     const s = await AFDCore.openStream();     // single recording protocol
     gr.stream = s.stream;
   }catch(e){ $("grantStatus").innerHTML=proofHTML("grant.proof.mic"); }
 }
 function closeGrantProof(){
+  stopSay();
   gr.el.classList.remove("open","reviewing");
   if(gr.timer){ clearInterval(gr.timer); gr.timer=null; }
   try{ if(gr.rec && gr.recording) gr.rec.stop(); }catch(_){}
@@ -3462,16 +3466,21 @@ async function adoptAnonTakes(uid){
 // recorded (tapping plays in any view), and auto-plays it on arrival in the sound
 // view only — quiet or not, since these screens ask for a decision ({ hint:true }
 // marks one that doesn't). Text until the clip exists. Keys live in afd-prompts.js (rec.*).
+// opt.then: clips that follow it, one after another (any not recorded are skipped).
+var _sayRun=null, _sayFor=null;   // var: show() may run before this line
+function stopSay(){ _sayFor=null; if(_sayRun){ _sayRun.stop(); _sayRun=null; } }
 async function sayScreen(key, btn, opt){
   if(!btn) return;
+  stopSay(); const me=_sayFor={};
   const getUrl = (window.AFD && window.AFD.promptUrl) || (()=>Promise.resolve(null));
   const k = (opt && opt.agentKey && $("agentMode") && $("agentMode").checked) ? opt.agentKey : key;
-  let url=null; try{ url = await getUrl(k); }catch(_){}
-  if(!url){ btn.hidden = true; return; }
+  const urls = (await Promise.all([k].concat((opt && opt.then) || []).map(x=>Promise.resolve(getUrl(x)).catch(()=>null)))).filter(Boolean);
+  if(!urls.length){ btn.hidden = true; return; }
   btn.hidden = false;
-  btn.onclick = ()=>{ try{ AFDCore.playUI(url, "asked"); }catch(_){} };     // tapped → plays in any view
-  if(!btn.getClientRects().length) return;                                   // that screen was left while the clip loaded
-  try{ AFDCore.playUI(url, (opt && opt.hint) ? "narration" : "question"); }catch(_){}   // auto-plays only in the sound view
+  const say = (kind)=>{ stopSay(); try{ _sayRun = AFDCore.playUISeq(urls, kind); }catch(_){} };
+  btn.onclick = ()=> say("asked");                                           // tapped → plays in any view
+  if(_sayFor!==me || !btn.getClientRects().length) return;                   // that screen was left while the clips loaded
+  say((opt && opt.hint) ? "narration" : "question");                         // auto-plays only in the sound view
 }
 sayScreen("rec.who", $("whoSay"));   // the who-is-speaking card is the default screen
 
@@ -3494,11 +3503,14 @@ function openConsentGate(){
     const gate=$("consentGate");
     gate.classList.toggle("agent", !!($("agentMode") && $("agentMode").checked));
     gate.classList.add("open");
-    sayScreen("rec.consent", $("cgSay"), { agentKey:"rec.consent.agent" });
+    // rec.consent / .agent are not recorded yet (2027-01-02); the three truths, chosen
+    // by Marty, speak now and will follow that line once it is.
+    sayScreen("rec.consent", $("cgSay"), { agentKey:"rec.consent.agent",
+      then:["consent.truth.world","consent.truth.permanent","consent.truth.revocable"] });
     refreshConsentGate();
   });
 }
-function closeConsentGate(){ $("consentGate").classList.remove("open"); }
+function closeConsentGate(){ stopSay(); $("consentGate").classList.remove("open"); }
 async function ensureConsent(){
   const spk=($("spkId").value||"").trim();
   if(consentDone.has(spk)) return true;
@@ -3524,7 +3536,7 @@ function openFinishStep(){
   $("finishStep").classList.add("open");
   sayScreen("rec.finish", $("fsSay"), { hint:true });      // skippable, so quiet holds it back
 }
-function closeFinishStep(){ $("finishStep").classList.remove("open"); }
+function closeFinishStep(){ stopSay(); $("finishStep").classList.remove("open"); }
 $("fsLater").onclick=closeFinishStep;
 function maybeFinishAfterKeep(){
   if(finishShown) return; finishShown=true;
