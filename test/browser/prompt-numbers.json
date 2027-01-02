@@ -1013,6 +1013,7 @@
   "A11.433": "screen:trans.en",
   "A11.434": "screen:trans.end",
   "A11.435": "screen:trans.helper",
-  "A11.436": "screen:trans.signin"
+  "A11.436": "screen:trans.signin",
+  "A11.437": "screen:stw.tab.translate"
  }
 }

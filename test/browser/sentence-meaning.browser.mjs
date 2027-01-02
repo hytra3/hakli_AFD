@@ -131,6 +131,17 @@ await scenario("the steward's tab", async ()=>{
   ok("what needs doing counts them", await n() === "2", await n());
   await page.click('#tabs [data-tab="translate"]'); await page.waitForTimeout(300);
   if(SHOTS) await page.screenshot({ path: SHOTS + "/trans-steward.png", fullPage:true });
+  // every tab's label and count fit inside its box, phone and laptop
+  for(const width of [412, 1280]){
+    await page.setViewportSize({ width, height:900 });
+    const tight = await page.evaluate(()=>{ [7, null, 39, 3, 11, 60].forEach((n, i) => { const e = document.querySelectorAll("#tabs .tab")[i].querySelector(".n"); if(n && e) e.textContent = n; });
+      return [...document.querySelectorAll("#tabs .tab")].filter(t => { const r = t.getBoundingClientRect();
+        return [...t.querySelectorAll(".t-ar,.t-en,.n")].some(e => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect();
+          return b.width && (b.left < r.left + 3 || b.right > r.right - 3); }); }).map(t => t.dataset.tab); });
+    ok("tab labels fit at " + width + "px", !tight.length, tight.join());
+    if(width > 640) ok("the tabs stay on one row on a laptop", await page.evaluate(()=> new Set([...document.querySelectorAll("#tabs .tab")].map(t => Math.round(t.getBoundingClientRect().top))).size === 1));
+    if(SHOTS) await page.locator("#tabs").screenshot({ path: `${SHOTS}/tabs-${width}.png` });
+  }
   ok("the address to send a helper", /translate\.html/.test(await page.locator("#list .tip").innerText()));
   await card(page, 0).locator('[data-k="ar"]').fill("نصف");
   await page.click('#tabs [data-tab="all"]'); await page.click("#refresh"); await page.waitForTimeout(600); await page.click('#tabs [data-tab="translate"]');
