@@ -1171,6 +1171,9 @@ window.AFD.getEntry = async (entryId)=>{
 // yet. Re-run it now that getEntry is available; it's idempotent (an already-added
 // synthetic word is found by findIndex and not re-added).
 try{ if(window.__applyDeepLink) window.__applyDeepLink(); }catch(e){ console.warn("[AFD] re-applyDeepLink", e); }
+// Same for the first screen's spoken question: it was asked for before promptUrl
+// existed, so it would never have spoken or shown its 🔈 (found 2027-01-02).
+try{ if(window.currentStep && window.currentStep()==="setup") window.sayScreen("rec.who", document.getElementById("whoSay")); }catch(e){ console.warn("[AFD] rec.who", e); }
 let _cardSeq = 0;
 window.AFD.renderCard = async (entryId, mount)=>{
   if(!mount) return null;
@@ -2404,7 +2407,7 @@ if(dispSkin){
     if($("recorder").classList.contains("hidden")) paintStepHeader(); else renderPrompt();
   });
   updateDispSkin();
-  AFDCore.attachQuietToggle(dispSkin);   // long-press = quiet mode (mute bubble on the circle)
+  AFDCore.attachQuietToggle(dispSkin);   // long-press = quiet (fewer spoken prompts; bubble on the circle)
 }
 paintChrome();
 paintStepHeader();
@@ -3457,7 +3460,8 @@ async function adoptAnonTakes(uid){
 
 // Spoken prompt for a screen (non-readers): shows the 🔈 once the Hakli clip is
 // recorded (tapping plays in any view), and auto-plays it on arrival in the sound
-// view only. Text until the clip exists. Keys live in afd-prompts.js (rec.*).
+// view only — quiet or not, since these screens ask for a decision ({ hint:true }
+// marks one that doesn't). Text until the clip exists. Keys live in afd-prompts.js (rec.*).
 async function sayScreen(key, btn, opt){
   if(!btn) return;
   const getUrl = (window.AFD && window.AFD.promptUrl) || (()=>Promise.resolve(null));
@@ -3466,7 +3470,8 @@ async function sayScreen(key, btn, opt){
   if(!url){ btn.hidden = true; return; }
   btn.hidden = false;
   btn.onclick = ()=>{ try{ AFDCore.playUI(url, "asked"); }catch(_){} };     // tapped → plays in any view
-  try{ AFDCore.playUI(url, "narration"); }catch(_){}                         // auto-plays only in the sound view
+  if(!btn.getClientRects().length) return;                                   // that screen was left while the clip loaded
+  try{ AFDCore.playUI(url, (opt && opt.hint) ? "narration" : "question"); }catch(_){}   // auto-plays only in the sound view
 }
 sayScreen("rec.who", $("whoSay"));   // the who-is-speaking card is the default screen
 
@@ -3517,7 +3522,7 @@ let finishShown=false;
 function openFinishStep(){
   $("fsTitle").innerHTML=biHTML("fs.title"); $("fsAsk").innerHTML=biHTML("fs.ask"); $("fsLater").innerHTML=biHTML("fs.later");
   $("finishStep").classList.add("open");
-  sayScreen("rec.finish", $("fsSay"));
+  sayScreen("rec.finish", $("fsSay"), { hint:true });      // skippable, so quiet holds it back
 }
 function closeFinishStep(){ $("finishStep").classList.remove("open"); }
 $("fsLater").onclick=closeFinishStep;

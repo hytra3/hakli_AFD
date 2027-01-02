@@ -1329,6 +1329,13 @@ chrome reads worse than all-English. Do it as one pass, in this order:
    - Today the only volunteered narration is the finder's `find_hint`, so the
      flag is in place before narration spreads. Auto-fade after N completions is
      still an optional later step.
+   - **Now a lighter mode, not silence (2027-01-02, Marty).** The long-press used to
+     hold back everything volunteered, permission questions included. A new kind,
+     `"question"`, is for a prompt where the person has to decide: the recorder's
+     `rec.who`, `rec.consent`, `rec.consent.agent`; Add's `add.share`, `add.reopen`,
+     `add.dup`; and `note.lang.ask`. Questions play in the sound view whether quiet is on
+     or off. Quiet still holds back `"narration"`: `find_hint`, `add.say`, `add.show`,
+     `add.done`, `rec.finish`, `about.welcome`. The bubble is a one-wave speaker now.
 
 Net: one keyed inventory drives (a) English chrome, (b) Arabic chrome, (c) the
 spoken-Hakli prompts, and (d) the next language's chrome — all from the same source.

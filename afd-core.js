@@ -62,9 +62,9 @@ window.AFDCore = (function(){
     if(was !== m) track("mode", m);              // usage counts (afd_events): which view people choose
   }
 
-  /* ---- quiet mode — does the app speak TO you? ------------------------------
+  /* ---- quiet = the lighter spoken mode — how much does the app say TO you? ---
      A separate axis from the display tier (tier = how words are SHOWN; quiet =
-     whether the app NARRATES). Three kinds of sound, and quiet touches only one:
+     how much the app NARRATES). Four kinds of sound, and quiet touches only one:
        content   — the Hakli recordings. Always plays.
        asked     — sound the person just asked for: a long-pressed button's
                    label, a tapped ▶ / "hear in English". Always plays — they
@@ -72,12 +72,16 @@ window.AFDCore = (function(){
        narration — sound the app volunteers: spoken hints on arrival, guidance
                    between steps. The scaffolding a speaker outgrows. Plays
                    only in the sound view (11-10); quiet silences it there too.
+       question  — also volunteered, but the person has to DECIDE something:
+                   a permission, whose voice it is, which word, which language.
+                   Plays in the sound view, quiet or not (2027-01-02, Marty: a
+                   permission question is never muted for someone who can't read).
      Every volunteered interface sound must go through playUI(url, "narration")
-     (or check mayPlayUI) so quiet is honoured everywhere from day one.
+     or playUI(url, "question") (or check mayPlayUI), never a bare Audio.
      Persisted shared, like the display mode. See ROADMAP "Mute / quiet mode". */
   const QUIET_KEY = "afd_quiet";
   const quietSubs = new Set();
-  let uiNarration = null;                        // the narration clip playing now, if any
+  let uiNarration = null, uiNarrationKind = "";  // the volunteered clip playing now, if any, and its kind
   /* 11-10, from the field: a spoken step prompt still playing when someone
      pressed record ended up IN the recording. While any page is recording
      (setCapturing(true)), every interface sound stops at once and none can
@@ -142,7 +146,7 @@ window.AFDCore = (function(){
     on = !!on;
     try{ localStorage.setItem(QUIET_KEY, on ? "1" : "0"); }catch(_){}
     track("quiet", on ? "on" : "off");
-    if(on && uiNarration){ try{ uiNarration.pause(); }catch(_){} uiNarration = null; }  // hush mid-sentence
+    if(on && uiNarration && uiNarrationKind === "narration"){ try{ uiNarration.pause(); }catch(_){} uiNarration = null; }  // hush mid-sentence
     quietSubs.forEach(fn => { try{ fn(on); }catch(_){} });
   }
   function onQuietChange(fn){ quietSubs.add(fn); return () => quietSubs.delete(fn); }
@@ -150,8 +154,11 @@ window.AFDCore = (function(){
      screen, so it plays only in the SOUND view (the wordless tier, and every
      page's default). In Arabic or Arabic · English the words are on screen, and
      a spoken Hakli hint on arrival surprised readers. A tapped 🔈 / ▶ is ASKED
-     for, and plays in every view. Quiet still silences narration everywhere. */
-  function mayPlayUI(kind){ return kind !== "narration" || (!getQuiet() && getDisplayMode("sound") === "sound"); }
+     for, and plays in every view. Quiet silences narration, never a question. */
+  function mayPlayUI(kind){
+    if(kind !== "narration" && kind !== "question") return true;
+    return getDisplayMode("sound") === "sound" && (kind === "question" || !getQuiet());
+  }
   // Play an interface sound; returns the Audio element, or null if quiet held it back.
   function playUI(url, kind){
     kind = kind || "narration";
@@ -160,9 +167,9 @@ window.AFDCore = (function(){
     uiAudios.add(a);
     const gone = () => uiAudios.delete(a);
     a.addEventListener("ended", gone); a.addEventListener("pause", gone);
-    if(kind === "narration"){
+    if(kind === "narration" || kind === "question"){
       if(uiNarration){ try{ uiNarration.pause(); }catch(_){} }
-      uiNarration = a;
+      uiNarration = a; uiNarrationKind = kind;
       a.addEventListener("ended", () => { if(uiNarration === a) uiNarration = null; });
     }
     a.play().catch(()=>{});                      // autoplay may be blocked; that's fine
@@ -173,9 +180,9 @@ window.AFDCore = (function(){
     if(e.key === QUIET_KEY) quietSubs.forEach(fn => { try{ fn(getQuiet()); }catch(_){} });
   }); }catch(_){}
 
-  /* attachQuietToggle(btn) — long-press the display-tier button to toggle quiet.
-     Marty's design: the gesture lives on the tier control (wordless, no new
-     button), and a small mute bubble rides on that circle while quiet is on —
+  /* attachQuietToggle(btn) — long-press the display-tier button to toggle quiet
+     (fewer spoken prompts). Marty's design: the gesture lives on the tier control (wordless, no new
+     button), and a small one-wave speaker bubble rides on that circle while quiet is on —
      on every tier, so a quiet app never looks like a talking one. A plain tap
      still cycles the tier; the click that follows a long-press is swallowed.
      Feedback: the bubble, a short buzz where supported, and (when the tier shows
@@ -188,7 +195,7 @@ window.AFDCore = (function(){
       '[data-quiet-btn]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}'+
       '[data-quiet-btn][data-quiet="1"]::before{content:"";position:absolute;top:-3px;inset-inline-end:-3px;'+
         'width:17px;height:17px;border-radius:50%;background:#1F3A34 no-repeat center/11px 11px;'+
-        'background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23EAF1ED%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M11 5 6 9H3v6h3l5 4z%27/%3E%3Cpath d=%27M22 9l-6 6M16 9l6 6%27/%3E%3C/svg%3E");'+
+        'background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23EAF1ED%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M11 5 6 9H3v6h3l5 4z%27/%3E%3Cpath d=%27M15.5 9.5a3.5 3.5 0 0 1 0 5%27/%3E%3C/svg%3E");'+
         'box-shadow:0 0 0 2px #FBFCFB;pointer-events:none;animation:afdQuietPop .18s ease-out}'+
       '@keyframes afdQuietPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}'+
       '@media (prefers-reduced-motion:reduce){[data-quiet-btn][data-quiet="1"]::before{animation:none}}'+
@@ -253,7 +260,7 @@ window.AFDCore = (function(){
     const baseTitle = btn.getAttribute("title") || "";
     const paint = on => {
       btn.setAttribute("data-quiet", on ? "1" : "0");
-      btn.setAttribute("title", baseTitle + (on ? " · quiet (long-press to hear narration)" : " · long-press for quiet"));
+      btn.setAttribute("title", baseTitle + (on ? " · fewer spoken prompts (long-press for all)" : " · long-press for fewer spoken prompts"));
     };
     paint(getQuiet());
     onQuietChange(paint);
@@ -547,8 +554,8 @@ window.AFDCore = (function(){
     "account.signout.confirm": { en:"Sign out? You can sign back in anytime.", ar:"تسجيل الخروج؟ يمكنك الدخول مجددًا في أي وقت." },
     // Quiet mode toast (long-press the display button). Added at the very END so
     // the prompts tool's section.item numbers don't shift (lands last in §11).
-    "hdr.quiet.on":         { en:"Quiet — the app won't talk you through it. Words still play.", ar:"هدوء — لن يتكلّم التطبيق بالإرشادات. الكلمات تُسمَع كما هي." },
-    "hdr.quiet.off":        { en:"Spoken guidance is on", ar:"الإرشاد الصوتيّ مُفعَّل" },
+    "hdr.quiet.on":         { en:"Fewer spoken prompts — in the sound view, the app speaks only when there is something to decide. Words still play.", ar:"إرشاد صوتيّ أقلّ — في وضع الصوت، لا يتكلّم التطبيق إلا حين يكون عليك أن تقرّر. الكلمات تُسمَع كما هي." },
+    "hdr.quiet.off":        { en:"All spoken prompts are on", ar:"كلّ الإرشاد الصوتيّ مُفعَّل" },
     // "Add a word" (add.html) — say it, show it, share it. Added at the END so the
     // prompts tool's section.item numbers don't shift.
     "add.title":            { en:"Add a word",          ar:"أضِف كلمة" },
@@ -1841,7 +1848,7 @@ window.AFDCore = (function(){
      mode     the page's display mode: auto = Arabic + small English, else Arabic
      face     HTML for the picture at the top (the speaker's avatar, the word…)
      audio    a URL (or a Promise of one) for the spoken question; it plays on
-              open unless quiet mode is on (it's narration), and 🔈 replays it
+              open in the sound view, quiet or not (it's a question), and 🔈 replays it
      danger   the yes button in red (an act that can't be undone, e.g. erasing)
      noKey    leave it out for a notice with one button (yesKey), e.g. "Close"
      vars     fills {spk}, {n}… in the keys; subKey may be an array (one line each)
@@ -1963,7 +1970,7 @@ window.AFDCore = (function(){
         const hear = w.querySelector(".ask-hear");
         hear.hidden = false;
         hear.onclick = ()=>{ _askAudio = playUI(url, "asked") || _askAudio; };
-        _askAudio = playUI(url, "narration");
+        _askAudio = playUI(url, "question");
       }).catch(()=>{});
     });
   }
